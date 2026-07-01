@@ -1,0 +1,44 @@
+<!-- Shown by Nuxt for any ssr:false route before the client app mounts (whole-page loader,
+     since there is no server-rendered HTML to show). Mirrors common/PageLoader.vue. -->
+<div class="am-spa-loader">
+  <div class="am-spa-inner">
+    <div class="am-spa-word">ANI<span>METER</span></div>
+    <div class="am-spa-bar"><div class="am-spa-bar-fill"></div></div>
+    <div class="am-spa-text">loading…</div>
+  </div>
+</div>
+<style>
+  .am-spa-loader {
+    position: fixed; inset: 0; z-index: 100;
+    display: grid; place-items: center;
+    background: oklch(0.16 0.025 285);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+  .am-spa-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .am-spa-word {
+    font-size: 26px; font-weight: 700; letter-spacing: -0.5px;
+    color: oklch(0.96 0.01 285);
+  }
+  .am-spa-word span {
+    color: oklch(0.86 0.16 200);
+    text-shadow: 0 0 16px oklch(0.86 0.16 200 / 0.7);
+  }
+  .am-spa-bar {
+    width: 200px; height: 3px; border-radius: 9999px;
+    background: oklch(0.21 0.03 290); overflow: hidden;
+  }
+  .am-spa-bar-fill {
+    width: 50%; height: 100%; border-radius: 9999px;
+    background: oklch(0.86 0.16 200);
+    animation: am-spa-slide 1.3s ease-in-out infinite;
+  }
+  .am-spa-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 1px;
+    color: oklch(0.6 0.03 285);
+  }
+  @keyframes am-spa-slide {
+    0% { transform: translateX(-120%); }
+    100% { transform: translateX(320%); }
+  }
+</style>

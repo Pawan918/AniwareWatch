@@ -1,0 +1,72 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    './app/**/*.{vue,js,ts}',
+    './app.vue',
+    './error.vue'
+  ],
+  theme: {
+    extend: {
+      colors: {
+        am: {
+          bg: 'oklch(0.16 0.025 285)',
+          surface: 'oklch(0.185 0.03 285)',
+          tile: 'oklch(0.21 0.03 290)',
+          tile2: 'oklch(0.23 0.03 290)',
+          search: 'oklch(0.22 0.03 285)',
+          ink: 'oklch(0.15 0.02 285)',
+          text: 'oklch(0.96 0.01 285)',
+          text2: 'oklch(0.72 0.03 285)',
+          text3: 'oklch(0.6 0.03 285)',
+          muted: 'oklch(0.55 0.03 285)',
+          cyan: 'oklch(0.86 0.16 200)',
+          magenta: 'oklch(0.72 0.21 350)',
+          magenta2: 'oklch(0.78 0.18 350)',
+          green: 'oklch(0.88 0.19 135)',
+          amber: 'oklch(0.82 0.12 70)'
+        }
+      },
+      fontFamily: {
+        grotesk: ['Space Grotesk', 'sans-serif'],
+        smono: ['Space Mono', 'monospace'],
+        hanken: ['Hanken Grotesk', 'system-ui', 'sans-serif'],
+        jp: ['Noto Sans JP', 'sans-serif']
+      },
+      borderRadius: {
+        card: '22px'
+      },
+      boxShadow: {
+        card: '0 24px 60px rgba(10,8,30,.5), 0 0 0 1px oklch(0.55 0.1 285/.22)',
+        pop: '0 26px 55px rgba(4,3,18,.65), 0 0 30px oklch(0.86 0.16 200/.14)',
+        'glow-green': '0 0 12px oklch(0.88 0.19 135/.6)',
+        'glow-cyan': '0 0 16px oklch(0.86 0.16 200/.5)',
+        'glow-ring': '0 0 26px oklch(0.88 0.19 135/.3)',
+        'inset-cover': 'inset 0 0 0 1px oklch(0.6 0.1 285/.2)'
+      },
+      backgroundImage: {
+        'stripe-cover': 'repeating-linear-gradient(135deg, oklch(0.27 0.05 288) 0 9px, oklch(0.21 0.04 288) 9px 18px)',
+        'stripe-more': 'repeating-linear-gradient(135deg, oklch(0.27 0.05 288) 0 8px, oklch(0.21 0.04 288) 8px 16px)',
+        'stripe-pop': 'repeating-linear-gradient(118deg, oklch(0.28 0.055 288) 0 12px, oklch(0.21 0.04 288) 12px 24px)',
+        'stripe-hero': 'repeating-linear-gradient(118deg, oklch(0.25 0.06 295) 0 15px, oklch(0.19 0.045 292) 15px 30px)',
+        'fade-pop': 'linear-gradient(180deg, transparent 26%, oklch(0.185 0.03 285) 97%)',
+        'fade-hero': 'linear-gradient(185deg, transparent 28%, oklch(0.15 0.03 288/.95) 92%)',
+        'avatar-grad': 'linear-gradient(135deg, oklch(0.72 0.21 350), oklch(0.86 0.16 200))'
+      },
+      keyframes: {
+        amBlink: {
+          '0%,100%': { opacity: '1' },
+          '50%': { opacity: '.3' }
+        },
+        amShimmer: {
+          '0%': { backgroundPosition: '200% 0' },
+          '100%': { backgroundPosition: '-200% 0' }
+        }
+      },
+      animation: {
+        amBlink: 'amBlink 1.4s ease-in-out infinite',
+        amShimmer: 'amShimmer 1.3s linear infinite'
+      }
+    }
+  },
+  plugins: []
+}
