@@ -75,7 +75,7 @@ export function statusTone(status: string | undefined | null): AnimeCard['status
   }
 }
 
-function airedEpisodes(m: AniMedia): number | null {
+export function airedEpisodes(m: AniMedia): number | null {
   if (m.status === 'NOT_YET_RELEASED') return 0
   if (m.status === 'RELEASING' && typeof m.nextAiringEpisode?.episode === 'number') {
     return Math.max(0, m.nextAiringEpisode.episode - 1)

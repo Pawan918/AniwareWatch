@@ -135,9 +135,11 @@ export interface EpisodeItem {
   url: string | null
 }
 
-// Episodes load separately from the detail (Jikan paginates 100/page). 'unavailable'
-// covers no MAL mapping (idMal null) or a Jikan failure — the section then self-hides.
-export type EpisodesSource = 'jikan' | 'unavailable'
+// Episodes load separately from the detail (Jikan paginates 100/page). 'synthetic'
+// covers titles Jikan has no episode list for (movies, single-ep OVAs return an empty
+// list) — entries are derived from AniList counts, so scores are null. 'unavailable'
+// covers no MAL mapping (idMal null) or an unsynthesizable failure.
+export type EpisodesSource = 'jikan' | 'synthetic' | 'unavailable'
 
 export interface AnimeEpisodesResponse {
   episodes: EpisodeItem[]

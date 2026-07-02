@@ -17,7 +17,7 @@ import {
   type JikanEpisodeDetail,
   type JikanForumTopic
 } from './jikan'
-import { mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, matchingDiscussion } from './mappers'
+import { mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion } from './mappers'
 import type { AniMedia, AniPageInfo } from './types'
 
 const PER_PAGE = 12
@@ -184,26 +184,41 @@ export async function getAnimeDetail(id: number): Promise<AnimeDetailResponse> {
 }
 
 // One page of episodes for an AniList id. Resolves idMal from the cached detail; if
-// there's no MAL mapping we return 'unavailable' WITHOUT calling Jikan. Any Jikan
-// failure also degrades to the empty 'unavailable' shape (no fallback data exists).
+// there's no MAL mapping we return 'unavailable' WITHOUT calling Jikan. When Jikan
+// yields nothing (it returns [] for most single-episode titles — movies, one-shot
+// OVAs) or fails, we synthesize placeholder episodes from the AniList media so the
+// detail page still links into /watch; only if nothing can be synthesized do we
+// degrade to 'unavailable'. Synthesis happens in the fallback, outside cachedEpisodes,
+// so synthetic rows are never persisted under the Jikan cache name.
 export async function getAnimeEpisodes(id: number, page = 1): Promise<AnimeEpisodesResponse> {
   const unavailable = (): AnimeEpisodesResponse => ({ episodes: [], page, hasNextPage: false, source: 'unavailable' })
 
-  let idMal: number | null = null
+  let media: AniMedia | null = null
   try {
-    idMal = (await cachedDetail(id)).idMal ?? null
+    media = await cachedDetail(id)
   } catch {
     // detail unavailable (e.g. AniList down) — fall through to unavailable
   }
-  if (idMal == null) return unavailable()
+  const idMal = media?.idMal ?? null
+  if (media == null || idMal == null) return unavailable()
+  const m = media
+
+  // Synthetic lists are single-page (hasNextPage: false), so the client never asks
+  // for page > 1; if something else does, degrade rather than repeat the list.
+  const synthetic = (): AnimeEpisodesResponse => {
+    const episodes = page === 1 ? mapSyntheticEpisodes(m) : []
+    return episodes.length
+      ? { episodes, page, hasNextPage: false, source: 'synthetic' }
+      : unavailable()
+  }
 
   return withFallback<AnimeEpisodesResponse>(
     `episodes id=${id} mal=${idMal} page=${page}`,
     async () => {
-      const { episodes, hasNextPage } = await cachedEpisodes(idMal!, page)
+      const { episodes, hasNextPage } = await cachedEpisodes(idMal, page)
       return { episodes: episodes.map(mapEpisode), page, hasNextPage, source: 'jikan' }
     },
-    unavailable
+    synthetic
   )
 }
 

@@ -5,4 +5,4 @@
 //   episode.ts Jikan episode list/detail/discussion
 export { mapCard, mapCompare } from './card'
 export { mapDetail } from './detail'
-export { mapEpisode, mapEpisodeDetail, matchingDiscussion } from './episode'
+export { mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion } from './episode'

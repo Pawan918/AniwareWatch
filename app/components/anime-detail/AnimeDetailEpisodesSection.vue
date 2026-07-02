@@ -5,7 +5,7 @@ const props = defineProps<{ id: number; title: string }>()
 
 // Self-fetches from Jikan (AniList has no per-episode ratings). episodeScoreColor +
 // useAnimeEpisodes are auto-imported from composables/anime-detail.
-const { episodes, hasMore, loadMore, loading, loadingMore } = useAnimeEpisodes(toRef(props, 'id'))
+const { episodes, hasMore, loadMore, loading, loadingMore, unavailable } = useAnimeEpisodes(toRef(props, 'id'))
 
 function pad(n: number): string {
   return String(n).padStart(2, '0')
@@ -39,7 +39,7 @@ function episodeRoute(ep: { number: number }) {
         <BaseSkeleton v-for="i in 4" :key="i" tone="row" rounded="xl" class="h-[52px]" />
       </div>
 
-      <p v-else-if="!episodes.length" class="font-smono text-[12px] text-am-text3">
+      <p v-else-if="unavailable || !episodes.length" class="font-smono text-[12px] text-am-text3">
         Episode ratings are unavailable right now.
       </p>
 
