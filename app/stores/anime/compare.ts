@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AnimeCompareResponse, CompareRow } from '#shared/anime'
-import { fetchAnimeCompare } from '~/services/anime/animeApi'
+import { fetchAnimeCompare } from '~/services/anime/api'
 import { runAsyncState } from '~/utils/asyncState'
 
 export const useAnimeCompareStore = defineStore('animeCompare', {

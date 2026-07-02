@@ -63,7 +63,7 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
 <template>
   <div
     v-if="detail"
-    class="rounded-card bg-am-bg font-grotesk text-[oklch(0.95_0.01_285)] shadow-card"
+    class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card"
   >
     <FallbackNotice v-if="isFallback" class="overflow-hidden rounded-t-card" />
     <component
@@ -74,7 +74,7 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
       :class="isFallback ? '' : 'block overflow-hidden rounded-t-card'"
     />
 
-    <DetailNav v-if="navItems.length" :items="navItems" />
+    <AnimeDetailNav v-if="navItems.length" :items="navItems" />
 
     <!-- Anchor id lives on a wrapper div, not the component: some sections (Episodes)
          declare their own `id` prop, which would otherwise swallow the anchor. -->

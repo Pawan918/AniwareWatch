@@ -1,3 +1,4 @@
+import { clampEpisodeNumber } from '#shared/anime'
 import { getAnimeWatch } from '#server/watch/megaplay'
 
 export default defineEventHandler(async (event) => {
@@ -7,6 +8,5 @@ export default defineEventHandler(async (event) => {
   }
 
   const query = getQuery(event)
-  const episode = Math.min(5000, Math.max(1, Math.floor(Number(query.episode) || 1)))
-  return await getAnimeWatch(slug, episode, query.language)
+  return await getAnimeWatch(slug, clampEpisodeNumber(query.episode), query.language)
 })

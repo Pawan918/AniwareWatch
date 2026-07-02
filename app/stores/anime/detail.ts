@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AnimeDetail, AnimeDetailResponse } from '#shared/anime'
-import { fetchAnimeDetail } from '~/services/anime/animeApi'
+import { fetchAnimeDetail } from '~/services/anime/api'
 import { runAsyncState } from '~/utils/asyncState'
 
 export const useAnimeDetailStore = defineStore('animeDetail', {

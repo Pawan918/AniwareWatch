@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AnimeCard } from '#shared/anime'
-import { fetchAnimeSearch } from '~/services/anime/animeApi'
+import { fetchAnimeSearch } from '~/services/anime/api'
 
 const DEBOUNCE_MS = 250
 const MIN_CHARS = 2
@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="relative">
-    <div class="flex items-center gap-2.5 rounded-full border border-[oklch(0.42_0.05_285/0.4)] bg-am-search px-[15px] py-[9px] transition-colors focus-within:border-am-cyan">
+    <div class="flex items-center gap-2.5 rounded-full border border-am-line2 bg-am-search px-[15px] py-[9px] transition-colors focus-within:border-am-cyan">
       <Icon name="lucide:search" class="flex-none text-[15px] text-am-text3" />
       <input
         v-model="query"
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
         <li v-for="card in results" :key="card.id">
           <button
             type="button"
-            class="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-[oklch(0.24_0.03_290)]"
+            class="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-am-row2"
             @click="go(card)"
           >
             <div class="h-[52px] w-[38px] flex-none overflow-hidden rounded-md bg-am-tile">

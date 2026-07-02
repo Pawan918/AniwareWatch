@@ -9,8 +9,8 @@ defineProps<{
 </script>
 
 <template>
-  <DetailSection :divider="false">
-    <SectionHeader icon="lucide:sparkles" :meta="`${relatedLabel} · community picks`">You Might Also Like</SectionHeader>
+  <AnimeDetailSection :divider="false">
+    <BaseSectionHeader icon="lucide:sparkles" :meta="`${relatedLabel} · community picks`">You Might Also Like</BaseSectionHeader>
     <Carousel>
       <NuxtLink v-for="r in related" :key="r.id" :to="`/anime/${r.id}`" class="block w-[150px] flex-none snap-start">
         <div class="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-stripe-more" :style="{ background: r.color || undefined }">
@@ -20,5 +20,5 @@ defineProps<{
         <div class="mt-1.5 line-clamp-2 text-[11.5px] font-bold leading-[1.2]">{{ r.title }}</div>
       </NuxtLink>
     </Carousel>
-  </DetailSection>
+  </AnimeDetailSection>
 </template>

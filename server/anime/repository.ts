@@ -5,9 +5,7 @@ import type {
   AnimeEpisodesResponse,
   AnimeListResponse,
   AnimeSearchResponse,
-  SortDir,
-  WatchEpisodeDetail,
-  WatchEpisodeDiscussion
+  SortDir
 } from '#shared/anime'
 import { fetchAnimeMediaDetail, fetchAnimeSearch, fetchTopMedia } from './client'
 import { FALLBACK_MEDIA } from './fallback'
@@ -19,7 +17,7 @@ import {
   type JikanEpisodeDetail,
   type JikanForumTopic
 } from './jikan'
-import { mapCard, mapCompare, mapDetail, mapEpisode } from './mappers'
+import { mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, matchingDiscussion } from './mappers'
 import type { AniMedia, AniPageInfo } from './types'
 
 const PER_PAGE = 12
@@ -207,69 +205,6 @@ export async function getAnimeEpisodes(id: number, page = 1): Promise<AnimeEpiso
     },
     unavailable
   )
-}
-
-function dateLabel(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  }).format(date)
-}
-
-function durationLabel(seconds: number | null): string {
-  if (!seconds || seconds < 1) return ''
-  const minutes = Math.floor(seconds / 60)
-  const remainder = seconds % 60
-  return remainder ? `${minutes}m ${remainder}s` : `${minutes}m`
-}
-
-function mapEpisodeDetail(raw: JikanEpisodeDetail, episode: number): WatchEpisodeDetail {
-  return {
-    number: episode,
-    malId: raw.mal_id,
-    url: raw.url,
-    title: raw.title || `Episode ${episode}`,
-    titleJapanese: raw.title_japanese || null,
-    titleRomanji: raw.title_romanji || null,
-    duration: raw.duration,
-    durationLabel: durationLabel(raw.duration),
-    aired: raw.aired,
-    airedLabel: dateLabel(raw.aired),
-    filler: !!raw.filler,
-    recap: !!raw.recap,
-    synopsis: raw.synopsis || null
-  }
-}
-
-function matchingDiscussion(topics: JikanForumTopic[], episode: number): WatchEpisodeDiscussion | null {
-  const pattern = new RegExp(`\\bEpisode\\s+${episode}\\s+Discussion\\b`, 'i')
-  const topic = topics.find(item => pattern.test(item.title))
-  if (!topic) return null
-
-  const last = topic.last_comment
-  return {
-    id: topic.mal_id,
-    url: topic.url,
-    title: topic.title,
-    date: topic.date,
-    dateLabel: dateLabel(topic.date),
-    authorUsername: topic.author_username,
-    authorUrl: topic.author_url,
-    comments: Number(topic.comments) || 0,
-    lastComment: last
-      ? {
-          url: last.url || null,
-          authorUsername: last.author_username || null,
-          authorUrl: last.author_url || null,
-          date: last.date || null,
-          dateLabel: dateLabel(last.date)
-        }
-      : null
-  }
 }
 
 export async function getAnimeEpisodeDetail(

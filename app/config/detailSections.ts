@@ -22,7 +22,7 @@ type Presentation = ReturnType<typeof useAnimeDetailPresentation>
 export interface DetailSection {
   name: string
   component: Component
-  // Label shown in the sticky in-page nav (DetailNav). Sections without one are still
+  // Label shown in the sticky in-page nav (AnimeDetailNav). Sections without one are still
   // rendered but aren't given a jump link (e.g. hero, and the sub-sections folded under
   // "Overview"). The nav is built from the *visible* sections that have a navLabel.
   navLabel?: string

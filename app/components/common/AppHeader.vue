@@ -16,7 +16,7 @@ const activeKey = computed(() => {
 </script>
 
 <template>
-  <header class="sticky top-0 z-50 border-b border-[oklch(0.42_0.05_285/0.25)] bg-[oklch(0.16_0.025_285/0.92)] backdrop-blur-[10px]">
+  <header class="sticky top-0 z-50 border-b border-am-line bg-[oklch(0.16_0.025_285/0.92)] backdrop-blur-[10px]">
     <div class="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-4 font-grotesk max-[640px]:gap-2.5 max-[640px]:px-4">
       <NuxtLink to="/" class="flex-none text-[19px] font-bold tracking-[-0.5px] text-am-text">
         ANI<span class="text-am-cyan [text-shadow:0_0_14px_oklch(0.86_0.16_200/0.7)]">METER</span>

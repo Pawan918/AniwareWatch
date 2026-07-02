@@ -5,17 +5,18 @@ defineProps<{ streaming: WatchPlatform[] }>()
 </script>
 
 <template>
-  <DetailSection>
-    <SectionHeader icon="lucide:play" title="Where to watch" />
+  <AnimeDetailSection>
+    <BaseSectionHeader icon="lucide:play" title="Where to watch" />
     <div class="grid grid-cols-3 gap-2.5 max-[640px]:grid-cols-2">
-      <component
-        :is="p.url ? 'a' : 'div'"
+      <BaseCard
         v-for="p in streaming"
         :key="p.name"
+        :as="p.url ? 'a' : 'div'"
+        radius="sm"
         :href="p.url || undefined"
         :target="p.url ? '_blank' : undefined"
         rel="noopener"
-        class="flex items-center gap-2.5 rounded-xl border border-[oklch(0.42_0.05_290/0.25)] bg-am-tile px-[11px] py-2"
+        class="flex items-center gap-2.5 px-[11px] py-2"
       >
         <div
           v-if="p.icon"
@@ -36,7 +37,7 @@ defineProps<{ streaming: WatchPlatform[] }>()
           <div class="truncate text-[12.5px] font-bold">{{ p.name }}</div>
           <div class="mt-0.5 flex items-center gap-1 font-smono text-[10px] text-am-text3"><Icon v-if="p.url" name="lucide:external-link" />Official stream</div>
         </div>
-      </component>
+      </BaseCard>
     </div>
-  </DetailSection>
+  </AnimeDetailSection>
 </template>

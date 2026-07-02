@@ -1,149 +1,18 @@
+// AniList media → the full AnimeDetail DTO (score distribution, cast, staff,
+// seasons, source links, recommendations).
+
 import type {
-  AnimeCard, AnimeDetail, AnimeSeason, Band, CastMember, CompareRow, EpisodeItem,
-  RelatedItem, ScoreBucket, SourceLink, StaffCredit, Verdict, WatchPlatform
+  AnimeDetail, AnimeSeason, Band, CastMember, RelatedItem, ScoreBucket, SourceLink,
+  StaffCredit, WatchPlatform
 } from '#shared/anime'
-import { bandValue, EPISODE_TOP_RATED_MIN, genreAccents, KNOWN_GENRES, SCORE_COLORS, VERDICT_COLORS, VERDICT_LABELS } from '#shared/anime'
-import type { AniMedia } from './types'
-import type { JikanEpisode } from './jikan'
+import { bandValue, SCORE_COLORS } from '#shared/anime'
+import type { AniMedia } from '../types'
+import {
+  core, dateLabel, dateSortKey, episodeProgress, formatCount, malUrlFor, mediaMeta,
+  metaStr, relationLabel, seasonMeta, statusLabel, statusTone, stripHtml, titleOf, truncate
+} from './common'
 
 type RelationEdge = NonNullable<NonNullable<AniMedia['relations']>['edges']>[number]
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const SEASON_ORDER: Record<string, number> = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 }
-
-function pickGenre(genres: string[]): string {
-  return genres.find(g => KNOWN_GENRES.includes(g)) || genres[0] || 'Anime'
-}
-
-function accentFor(genre: string, color: string | null): string {
-  return genreAccents[genre] || color || 'oklch(0.7 0.15 255)'
-}
-
-function formatCount(n: number): string {
-  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
-  if (n >= 1e4) return Math.round(n / 1e3) + 'K'
-  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K'
-  return String(n)
-}
-
-function stripHtml(s: string): string {
-  return (s || '')
-    .replace(/~!.*?!~/gs, 'Spoiler hidden. ')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&[a-z]+;/g, ' ')
-    .replace(/[_*`~]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function truncate(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '...' : s
-}
-
-function titleOf(m: AniMedia): string {
-  return m.title?.english || m.title?.romaji || m.title?.native || 'Untitled'
-}
-
-function relationLabel(relation: string | null | undefined): string {
-  if (!relation) return 'Related'
-  return relation
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
-}
-
-function statusLabel(status: string | undefined | null): string | null {
-  if (!status) return null
-  switch (status) {
-    case 'RELEASING': return 'Airing'
-    case 'FINISHED': return 'Finished'
-    case 'NOT_YET_RELEASED': return 'Upcoming'
-    case 'CANCELLED': return 'Cancelled'
-    case 'HIATUS': return 'Hiatus'
-    default: return relationLabel(status)
-  }
-}
-
-function statusTone(status: string | undefined | null): AnimeCard['statusTone'] {
-  switch (status) {
-    case 'RELEASING': return 'airing'
-    case 'FINISHED': return 'finished'
-    case 'NOT_YET_RELEASED': return 'upcoming'
-    case 'CANCELLED':
-    case 'HIATUS':
-      return 'paused'
-    default:
-      return 'unknown'
-  }
-}
-
-function airedEpisodes(m: AniMedia): number | null {
-  if (m.status === 'NOT_YET_RELEASED') return 0
-  if (m.status === 'RELEASING' && typeof m.nextAiringEpisode?.episode === 'number') {
-    return Math.max(0, m.nextAiringEpisode.episode - 1)
-  }
-  if (m.status === 'FINISHED' && typeof m.episodes === 'number') return m.episodes
-  return null
-}
-
-function episodeProgress(m: AniMedia): string {
-  const planned = typeof m.episodes === 'number' ? m.episodes : null
-  const aired = airedEpisodes(m)
-
-  if (aired != null && planned != null) {
-    if (m.status === 'FINISHED' && aired === planned) return `${planned} episodes`
-    return `${aired} aired / ${planned} planned`
-  }
-  if (aired != null) return `${aired} aired`
-  if (planned != null) return m.status === 'RELEASING' || m.status === 'NOT_YET_RELEASED'
-    ? `${planned} planned`
-    : `${planned} episodes`
-  return 'Episodes TBA'
-}
-
-function dateLabel(m: AniMedia): string {
-  const year = m.startDate?.year ?? m.seasonYear ?? null
-  const month = m.startDate?.month ?? null
-  const day = m.startDate?.day ?? null
-  if (!year) return ''
-  if (month && day) return `${MONTHS[month - 1]} ${day}, ${year}`
-  if (month) return `${MONTHS[month - 1]} ${year}`
-  if (m.season) return `${relationLabel(m.season)} ${year}`
-  return String(year)
-}
-
-function dateSortKey(m: AniMedia): number {
-  const year = m.startDate?.year ?? m.seasonYear ?? 9999
-  const month = m.startDate?.month ?? (m.season ? (SEASON_ORDER[m.season] ?? 3) * 3 + 1 : 12)
-  const day = m.startDate?.day ?? 1
-  return year * 10000 + month * 100 + day
-}
-
-function metaStr(year: number | null, eps: number | null, studio: string): string {
-  return [year, eps ? `${eps} EP` : null, studio].filter(Boolean).join(' | ')
-}
-
-function seasonMeta(m: AniMedia): string {
-  return [dateLabel(m), m.format, episodeProgress(m), statusLabel(m.status)]
-    .filter(Boolean)
-    .join(' | ')
-}
-
-function mediaMeta(m: AniMedia): string {
-  const counts = m.type === 'MANGA'
-    ? [m.chapters ? `${m.chapters} chapters` : null, m.volumes ? `${m.volumes} volumes` : null]
-    : [episodeProgress(m)]
-  return [m.format, ...counts, statusLabel(m.status), m.averageScore ? `${m.averageScore}%` : null]
-    .filter(Boolean)
-    .join(' | ')
-}
-
-function malUrlFor(type: string | null | undefined, idMal: number | null | undefined): string | null {
-  if (!idMal) return null
-  return `https://myanimelist.net/${type === 'MANGA' ? 'manga' : 'anime'}/${idMal}`
-}
 
 // MetaRank label thresholds (85 / 70 / 50).
 const MR_LABEL_BANDS: Band<string>[] = [
@@ -153,85 +22,6 @@ const MR_LABEL_BANDS: Band<string>[] = [
 ]
 function mrLabel(avg: number): string {
   return bandValue(avg, MR_LABEL_BANDS, 'Underrated')
-}
-
-function verdictOf(avg: number, mean: number): Verdict {
-  const diff = mean - avg
-  if (diff >= 1) return 'Fans'
-  if (diff <= -1) return 'Critics'
-  return 'Aligned'
-}
-
-function core(m: AniMedia) {
-  const avg = m.averageScore ?? 0
-  const mean = m.meanScore ?? avg
-  const fav = m.favourites ?? 0
-  const genres = m.genres || []
-  const genre = pickGenre(genres)
-  const color = m.coverImage?.color ?? null
-  return {
-    avg,
-    mean,
-    fav,
-    genres,
-    genre,
-    color,
-    title: titleOf(m),
-    accent: accentFor(genre, color),
-    studio: m.studios?.nodes?.[0]?.name || '-',
-    criticsStr: avg + '%',
-    audienceStr: (mean / 10).toFixed(1),
-    favouritesStr: formatCount(fav),
-    auW: mean + '%'
-  }
-}
-
-export function mapCard(m: AniMedia): AnimeCard {
-  const c = core(m)
-  const streaming = [...new Set((m.externalLinks || []).filter(l => l.type === 'STREAMING').map(l => l.site))]
-  return {
-    id: m.id,
-    title: c.title,
-    native: m.title?.native || '',
-    genre: c.genre,
-    genres: c.genres,
-    criticsStr: c.criticsStr,
-    audienceStr: c.audienceStr,
-    favouritesStr: c.favouritesStr,
-    metarank: c.avg,
-    synopsis: truncate(stripHtml(m.description || ''), 150),
-    cover: m.coverImage?.extraLarge || m.coverImage?.large || null,
-    color: c.color,
-    accent: c.accent,
-    meta: metaStr(m.seasonYear ?? null, m.episodes ?? null, c.studio),
-    platsStr: streaming.slice(0, 3).join(' | '),
-    episodeCount: episodeProgress(m),
-    episodeStatus: statusLabel(m.status ?? null),
-    statusTone: statusTone(m.status ?? null)
-  }
-}
-
-export function mapCompare(list: AniMedia[]): CompareRow[] {
-  const maxFav = Math.max(1, ...list.map(m => m.favourites ?? 0))
-  return list.map((m, i) => {
-    const c = core(m)
-    const verdict = verdictOf(c.avg, c.mean)
-    return {
-      id: m.id,
-      rank: i + 1,
-      title: c.title,
-      genre: c.genre,
-      accent: c.accent,
-      criticsStr: c.criticsStr,
-      audienceStr: c.audienceStr,
-      auW: c.auW,
-      favouritesStr: c.favouritesStr,
-      favW: Math.round((c.fav / maxFav) * 100) + '%',
-      metarank: c.avg,
-      vlabel: VERDICT_LABELS[verdict],
-      vcol: VERDICT_COLORS[verdict]
-    }
-  })
 }
 
 // Score-distribution bars use a different threshold (80 / 60) than the ring/badge (85 / 70).
@@ -301,30 +91,6 @@ function mapCast(m: AniMedia): CastMember[] {
         favouritesStr: favourites == null ? 'N/A' : formatCount(favourites)
       }
     })
-}
-
-function fmtAired(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-}
-
-// Jikan episode (MyAnimeList) -> EpisodeItem. score is out of 5 and frequently null
-// for less-popular titles, so it stays nullable and renders as "-".
-export function mapEpisode(e: JikanEpisode): EpisodeItem {
-  const score = typeof e.score === 'number' ? e.score : null
-  return {
-    number: e.mal_id,
-    title: e.title || `Episode ${e.mal_id}`,
-    score,
-    filler: !!e.filler,
-    recap: !!e.recap,
-    topRated: score != null && score >= EPISODE_TOP_RATED_MIN,
-    airedStr: fmtAired(e.aired ?? null),
-    url: e.url || null
-  }
 }
 
 function mapRelated(m: AniMedia): RelatedItem[] {

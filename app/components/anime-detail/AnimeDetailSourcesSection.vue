@@ -10,19 +10,21 @@ defineProps<{
 </script>
 
 <template>
-  <DetailSection>
-    <SectionHeader icon="lucide:book-marked" title="Source & Credits" />
+  <AnimeDetailSection>
+    <BaseSectionHeader icon="lucide:book-marked" title="Source & Credits" />
 
     <div class="grid grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] gap-4 max-[860px]:grid-cols-1">
       <div class="min-w-0">
         <div v-if="sourceLinks.length" class="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
-          <a
+          <BaseCard
             v-for="source in sourceLinks"
             :key="`${source.type}-${source.id}-${source.title}`"
+            as="a"
             :href="source.url || undefined"
             target="_blank"
             rel="noreferrer"
-            class="group flex min-h-[118px] overflow-hidden rounded-[14px] border border-[oklch(0.42_0.05_285/0.22)] bg-am-tile transition hover:border-am-cyan"
+            hover
+            class="group flex min-h-[118px] overflow-hidden"
           >
             <div class="relative h-[118px] w-[78px] flex-none bg-stripe-cover" :style="{ background: source.color || undefined }">
               <NuxtImg v-if="source.cover" :src="source.cover" :alt="source.title" width="156" height="234" loading="lazy" fit="cover" class="h-full w-full object-cover" />
@@ -34,14 +36,14 @@ defineProps<{
                 <Icon v-if="source.url" name="lucide:external-link" class="mt-0.5 flex-none text-[12px] text-am-text3 group-hover:text-am-cyan" />
               </div>
               <div class="mt-2 flex flex-wrap gap-1.5 font-smono text-[10px] text-am-text3">
-                <span class="rounded-full bg-am-tile2 px-2 py-1">{{ source.relation }}</span>
-                <span class="rounded-full bg-am-tile2 px-2 py-1">{{ source.type }}</span>
-                <span v-if="source.format" class="rounded-full bg-am-tile2 px-2 py-1">{{ source.format }}</span>
-                <span class="rounded-full bg-am-tile2 px-2 py-1">{{ source.statusLabel }}</span>
+                <BaseChip>{{ source.relation }}</BaseChip>
+                <BaseChip>{{ source.type }}</BaseChip>
+                <BaseChip v-if="source.format">{{ source.format }}</BaseChip>
+                <BaseChip>{{ source.statusLabel }}</BaseChip>
               </div>
               <div v-if="source.meta" class="mt-2 font-smono text-[10.5px] leading-snug text-am-cyan">{{ source.meta }}</div>
             </div>
-          </a>
+          </BaseCard>
         </div>
 
         <div class="mt-3 flex flex-wrap gap-2 font-smono text-[10.5px]">
@@ -66,10 +68,8 @@ defineProps<{
         </div>
       </div>
 
-      <div v-if="staff.length" class="min-w-0 rounded-[14px] border border-[oklch(0.42_0.05_285/0.22)] bg-am-tile p-3">
-        <div class="mb-2 flex items-center gap-2 text-[13px] font-bold text-am-text">
-          <Icon name="lucide:pen-tool" class="text-am-magenta" />Creators
-        </div>
+      <BaseCard v-if="staff.length" class="min-w-0 p-3">
+        <BaseSectionHeader icon="lucide:pen-tool" icon-color="magenta" title="Creators" size="sm" :spaced="false" class="mb-2 text-am-text" />
         <div class="space-y-2">
           <a
             v-for="credit in staff"
@@ -97,7 +97,7 @@ defineProps<{
             <Icon v-if="credit.url" name="lucide:external-link" class="flex-none text-[11px] text-am-text3" />
           </a>
         </div>
-      </div>
+      </BaseCard>
     </div>
-  </DetailSection>
+  </AnimeDetailSection>
 </template>

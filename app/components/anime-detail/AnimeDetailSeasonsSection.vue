@@ -15,8 +15,8 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <DetailSection>
-    <SectionHeader icon="lucide:layers" title="Seasons" :meta="`${seasons.length} entries`" />
+  <AnimeDetailSection>
+    <BaseSectionHeader icon="lucide:layers" title="Seasons" :meta="`${seasons.length} entries`" />
 
     <div class="space-y-5">
       <div v-for="group in groups" :key="group.label">
@@ -26,11 +26,12 @@ const groups = computed(() => {
         >{{ group.label }}</div>
 
         <div class="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
-          <NuxtLink
+          <BaseCard
             v-for="(season, index) in group.items"
             :key="season.id"
             :to="`/anime/${season.id}`"
-            class="group flex min-h-[132px] overflow-hidden rounded-[14px] border border-[oklch(0.42_0.05_285/0.22)] bg-am-tile transition hover:border-am-cyan"
+            hover
+            class="group flex min-h-[132px] overflow-hidden"
           >
             <div class="relative h-[132px] w-[88px] flex-none" :style="{ background: season.color || undefined }">
               <NuxtImg v-if="season.cover" :src="season.cover" :alt="season.title" loading="lazy" width="176" height="264" fit="cover" class="h-full w-full object-cover" />
@@ -46,18 +47,18 @@ const groups = computed(() => {
               <div v-if="season.native" class="mt-1 truncate font-jp text-[10px] text-am-text3">{{ season.native }}</div>
 
               <div class="mt-2 flex flex-wrap gap-1.5 font-smono text-[10px] leading-none text-am-text3">
-                <span class="rounded-full bg-am-tile2 px-2 py-1">{{ season.relation }}</span>
-                <span v-if="season.startDate" class="rounded-full bg-am-tile2 px-2 py-1">{{ season.startDate }}</span>
-                <span class="rounded-full bg-am-tile2 px-2 py-1">{{ season.statusLabel }}</span>
+                <BaseChip>{{ season.relation }}</BaseChip>
+                <BaseChip v-if="season.startDate">{{ season.startDate }}</BaseChip>
+                <BaseChip>{{ season.statusLabel }}</BaseChip>
               </div>
 
               <div class="mt-2 flex items-center gap-1.5 font-smono text-[11px] text-am-cyan">
                 <Icon name="lucide:clock" class="text-[12px]" />{{ season.episodeProgress }}
               </div>
             </div>
-          </NuxtLink>
+          </BaseCard>
         </div>
       </div>
     </div>
-  </DetailSection>
+  </AnimeDetailSection>
 </template>

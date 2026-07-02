@@ -34,7 +34,7 @@ const off = 'text-am-text2 hover:bg-am-tile hover:text-am-text'
 </script>
 
 <template>
-  <nav class="sticky top-[72px] z-30 border-b border-[oklch(0.42_0.05_285/0.25)] bg-[oklch(0.185_0.03_285/0.92)] backdrop-blur-[10px]">
+  <nav class="sticky top-[72px] z-30 border-b border-am-line bg-[oklch(0.185_0.03_285/0.92)] backdrop-blur-[10px]">
     <div class="no-scrollbar flex gap-1 overflow-x-auto px-[22px] py-2.5">
       <button
         v-for="it in items"

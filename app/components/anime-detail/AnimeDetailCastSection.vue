@@ -14,20 +14,18 @@ const expanded = ref(false)
 const visibleCast = computed(() => (expanded.value ? props.cast : props.cast.slice(0, INITIAL)))
 const hasMore = computed(() => props.cast.length > INITIAL)
 
-const moreBtn = 'font-smono text-[12px] rounded-lg border bg-am-tile border-[oklch(0.45_0.05_285/0.4)] text-am-text2 hover:text-am-text px-4 py-[7px] transition-colors cursor-pointer'
-
 function openUrl(url: string | null) {
   if (url) window.open(url, '_blank', 'noreferrer')
 }
 </script>
 
 <template>
-  <DetailSection>
-    <SectionHeader icon="lucide:users" title="Characters" :meta="`${cast.length} total`" />
+  <AnimeDetailSection>
+    <BaseSectionHeader icon="lucide:users" title="Characters" :meta="`${cast.length} total`" />
 
     <div class="grid grid-cols-2 gap-3 max-[820px]:grid-cols-1">
-      <article v-for="(member, i) in visibleCast" :key="member.id"
-        class="min-h-[184px] rounded-[14px] border border-[oklch(0.42_0.05_285/0.22)] bg-am-tile p-3 transition-colors"
+      <BaseCard v-for="(member, i) in visibleCast" :key="member.id" as="article"
+        class="min-h-[184px] p-3 transition-colors"
         :class="member.url ? 'cursor-pointer hover:border-[oklch(0.55_0.12_200/0.7)]' : ''"
         @click="openUrl(member.url)">
         <div class="flex gap-3">
@@ -48,13 +46,10 @@ function openUrl(url: string | null) {
             </div>
 
             <div class="mt-2 flex flex-wrap gap-1.5 font-smono text-[10px] text-am-text3">
-              <span v-if="member.gender" class="rounded-full bg-am-tile2 px-2 py-1">{{ member.gender }}</span>
-              <span v-if="member.age" class="rounded-full bg-am-tile2 px-2 py-1">{{ member.age }}</span>
-              <span v-if="member.bloodType" class="rounded-full bg-am-tile2 px-2 py-1">Blood {{ member.bloodType
-              }}</span>
-              <span class="inline-flex items-center gap-1 rounded-full bg-am-tile2 px-2 py-1 text-am-magenta">
-                <Icon name="lucide:heart" class="text-[10px]" />{{ member.favouritesStr }}
-              </span>
+              <BaseChip v-if="member.gender">{{ member.gender }}</BaseChip>
+              <BaseChip v-if="member.age">{{ member.age }}</BaseChip>
+              <BaseChip v-if="member.bloodType">Blood {{ member.bloodType }}</BaseChip>
+              <BaseChip icon="lucide:heart" class="text-am-magenta">{{ member.favouritesStr }}</BaseChip>
             </div>
 
             <p v-if="member.description"
@@ -94,13 +89,13 @@ function openUrl(url: string | null) {
             </div>
           </div>
         </div>
-      </article>
+      </BaseCard>
     </div>
 
     <div v-if="hasMore" class="mt-3.5 flex justify-center">
-      <button type="button" :class="moreBtn" @click="expanded = !expanded">
+      <BaseButton class="px-4 py-[7px]" @click="expanded = !expanded">
         {{ expanded ? 'Show less' : `Show all ${cast.length}` }}
-      </button>
+      </BaseButton>
     </div>
-  </DetailSection>
+  </AnimeDetailSection>
 </template>

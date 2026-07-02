@@ -45,7 +45,7 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
 
 <template>
   <div>
-    <GenreChips
+    <AnimeListGenreChips
       :genres="genres"
       :selected="selected"
       :sort-dir="sortDir"
@@ -74,7 +74,7 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
     </div>
     <div v-else-if="cards.length">
       <div class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
-        <AnimeCard v-for="card in cards" :key="card.id" :card="card" />
+        <AnimeListCard v-for="card in cards" :key="card.id" :card="card" />
       </div>
       <Pagination
         :page="data?.page ?? page"
@@ -85,15 +85,15 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
         @change="onPageChange"
       />
     </div>
-    <div v-else class="flex flex-col items-center gap-2.5 py-[60px] text-center font-smono text-[13px] text-am-text3">
-      <template v-if="error">
-        <Icon name="lucide:cloud-off" class="text-[28px] text-am-amber" />
-        <span>Couldn't load titles right now.</span>
-      </template>
-      <template v-else>
-        <Icon name="lucide:search-x" class="text-[28px]" />
-        <span>No titles in <strong>{{ selected }}</strong> yet — try another genre.</span>
-      </template>
-    </div>
+    <BaseEmptyState
+      v-else
+      :icon="error ? 'lucide:cloud-off' : 'lucide:search-x'"
+      :tone="error ? 'amber' : 'muted'"
+      size="md"
+      class="py-[60px]"
+    >
+      <template v-if="error">Couldn't load titles right now.</template>
+      <template v-else>No titles in <strong>{{ selected }}</strong> yet — try another genre.</template>
+    </BaseEmptyState>
   </div>
 </template>

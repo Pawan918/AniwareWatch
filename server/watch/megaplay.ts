@@ -1,13 +1,9 @@
-import type {
-  AnimeWatchResponse,
-  WatchEpisode,
-  WatchLanguage
-} from '#shared/anime'
-import { cachedDetail } from '#server/anime/repository'
-import type { AniMedia } from '#server/anime/types'
+import type { AnimeWatchResponse, WatchEpisode } from '#shared/anime'
+import { normalizeWatchLanguage, WATCH_EPISODE_MAX } from '#shared/anime'
+import { cachedDetail } from '../anime/repository'
+import type { AniMedia } from '../anime/types'
 
 const DEFAULT_EMBED_URL = 'https://megaplay.buzz'
-const MAX_EPISODES = 5000
 
 interface WatchSubject {
   animeId: number | null
@@ -47,7 +43,7 @@ function knownEpisodeCount(media: AniMedia, requestedEpisode: number): number {
   const aired = hasNextAiringEpisode
     ? Math.max(0, media.nextAiringEpisode!.episode! - 1)
     : planned
-  return Math.min(MAX_EPISODES, Math.max(aired, requestedEpisode))
+  return Math.min(WATCH_EPISODE_MAX, Math.max(aired, requestedEpisode))
 }
 
 async function resolveSubject(rawSlug: string, requestedEpisode: number): Promise<WatchSubject> {
@@ -94,10 +90,6 @@ function episodeList(count: number): WatchEpisode[] {
       url: null
     }
   })
-}
-
-export function normalizeWatchLanguage(value: unknown): WatchLanguage {
-  return stringValue(value).toLowerCase() === 'dub' ? 'dub' : 'sub'
 }
 
 export async function getAnimeWatch(

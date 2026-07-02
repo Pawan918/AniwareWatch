@@ -23,7 +23,12 @@ export default {
           magenta: 'oklch(0.72 0.21 350)',
           magenta2: 'oklch(0.78 0.18 350)',
           green: 'oklch(0.88 0.19 135)',
-          amber: 'oklch(0.82 0.12 70)'
+          amber: 'oklch(0.82 0.12 70)',
+          line: 'oklch(0.42 0.05 285 / 0.22)', // card + divider border
+          line2: 'oklch(0.45 0.05 285 / 0.4)', // control border (buttons, inputs, chips)
+          row: 'oklch(0.2 0.03 290)', // sunken list-row bg + dark skeleton
+          row2: 'oklch(0.24 0.03 290)', // row hover bg + light skeleton
+          inset: 'oklch(0.17 0.025 290)' // deep panel bg (episode browser, discussion inner)
         }
       },
       fontFamily: {

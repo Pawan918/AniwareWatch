@@ -41,25 +41,21 @@ useHead({ title: 'Ratings Comparison — Animeter' })
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-card bg-am-bg font-grotesk text-[oklch(0.95_0.01_285)] shadow-card">
+  <div class="overflow-hidden rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
     <FallbackNotice v-if="isFallback" />
 
     <!-- toolbar -->
-    <div class="flex flex-wrap items-center gap-4 border-b border-[oklch(0.42_0.05_285/0.25)] px-[26px] py-5">
+    <div class="flex flex-wrap items-center gap-4 border-b border-am-line px-[26px] py-5">
       <div class="text-[19px] font-bold">Compare · <span class="text-am-cyan">Top anime</span></div>
       <div class="ml-1.5 flex gap-2">
-        <span
+        <BaseToggleButton
           v-for="tab in tabs"
           :key="tab.label"
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 font-smono text-[11px]"
-          :class="tab.label === activeTab
-            ? 'border-transparent bg-am-cyan font-bold text-am-ink'
-            : 'border-[oklch(0.45_0.05_285/0.4)] text-am-text2'"
-          role="button"
-          tabindex="0"
+          :active="tab.label === activeTab"
+          :glow="false"
+          class="px-3 py-1.5 font-smono text-[11px]"
           @click="activeTab = tab.label"
-          @keydown.enter="activeTab = tab.label"
-        ><Icon :name="tab.icon" />{{ tab.label }}</span>
+        ><Icon :name="tab.icon" />{{ tab.label }}</BaseToggleButton>
       </div>
       <div class="ml-auto flex items-center gap-4 font-smono text-[11px] text-am-text2">
         <span v-for="l in legend" :key="l.label" class="flex items-center gap-1.5">
@@ -71,7 +67,7 @@ useHead({ title: 'Ratings Comparison — Animeter' })
 
     <div class="overflow-x-auto">
       <!-- header row -->
-      <div :class="GRID" class="border-b border-[oklch(0.42_0.05_285/0.2)] px-[26px] py-[14px] font-smono text-[10.5px] tracking-[1px] text-am-text3">
+      <div :class="GRID" class="border-b border-am-line px-[26px] py-[14px] font-smono text-[10.5px] tracking-[1px] text-am-text3">
         <div class="flex items-center gap-1.5"><Icon name="lucide:clapperboard" />TITLE</div>
         <div class="flex items-center gap-1.5"><Icon name="lucide:pen-tool" />CRITICS&nbsp;%</div>
         <div class="flex items-center gap-1.5"><Icon name="lucide:users" />AUDIENCE&nbsp;/10</div>
@@ -114,7 +110,7 @@ useHead({ title: 'Ratings Comparison — Animeter' })
             <RatingBar :width="r.favW" :color="SCORE_COLORS.fans" :height="4" />
           </div>
 
-          <div class="text-[22px] font-bold text-[oklch(0.96_0.01_285)]">{{ r.metarank }}</div>
+          <div class="text-[22px] font-bold text-am-text">{{ r.metarank }}</div>
 
           <div class="flex items-center gap-1.5 font-smono text-[11px] font-bold" :style="{ color: r.vcol }">
             <span class="h-[9px] w-[9px] flex-none rounded-sm" :style="{ background: r.vcol }" />

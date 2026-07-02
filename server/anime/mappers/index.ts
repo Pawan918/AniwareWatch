@@ -1,0 +1,8 @@
+// AniList/Jikan payloads → shared DTOs, split by what they map:
+//   common.ts  pure formatting/derivation helpers
+//   card.ts    list cards + compare rows
+//   detail.ts  the full AnimeDetail
+//   episode.ts Jikan episode list/detail/discussion
+export { mapCard, mapCompare } from './card'
+export { mapDetail } from './detail'
+export { mapEpisode, mapEpisodeDetail, matchingDiscussion } from './episode'

@@ -37,7 +37,7 @@ onBeforeUnmount(() => {
 })
 
 // Disabled arrows fade out (nothing to scroll to). Styling echoes Pagination.vue.
-const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[oklch(0.45_0.05_285/0.4)] bg-[oklch(0.2_0.03_290/0.88)] font-smono text-[15px] text-am-text2 backdrop-blur-sm transition-opacity hover:text-am-text disabled:pointer-events-none disabled:opacity-0 cursor-pointer'
+const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-am-line2 bg-[oklch(0.2_0.03_290/0.88)] font-smono text-[15px] text-am-text2 backdrop-blur-sm transition-opacity hover:text-am-text disabled:pointer-events-none disabled:opacity-0 cursor-pointer'
 </script>
 
 <template>

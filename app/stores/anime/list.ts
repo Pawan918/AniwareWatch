@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import type { AnimeCard, AnimeListQuery, AnimeListResponse, NormalizedListQuery } from '#shared/anime'
 import { normalizeListQuery } from '#shared/anime'
-import { fetchAnimeList } from '~/services/anime/animeApi'
+import { fetchAnimeList } from '~/services/anime/api'
 import { runAsyncState } from '~/utils/asyncState'
 
 type FetchListParams = AnimeListQuery & { force?: boolean }
