@@ -1,21 +1,35 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { GENRE_CHIPS } from '#shared/anime'
+import { formatResultCount, GENRE_CHIPS } from '#shared/anime'
+import { useAnimeLatestEpisodesStore } from '~/stores/anime/latestEpisodes'
 import { useAnimeListStore } from '~/stores/anime/list'
+import { useAnimeScheduleStore } from '~/stores/anime/schedule'
+import { useAnimeTrendingStore } from '~/stores/anime/trending'
 
 const genres = [...GENRE_CHIPS]
 const animeList = useAnimeListStore()
+const trending = useAnimeTrendingStore()
+const schedule = useAnimeScheduleStore()
+const latestEpisodes = useAnimeLatestEpisodesStore()
 
 try {
-  await animeList.fetchList()
+  // Independent stores each keep their own loading/error state, so one failing
+  // doesn't stop the others from rendering.
+  await Promise.all([
+    animeList.fetchList(),
+    trending.fetchTrending(),
+    schedule.fetchWeek(),
+    latestEpisodes.fetchLatest()
+  ])
 } catch {
-  // The store exposes the error state; the page keeps rendering its empty state.
+  // The stores expose their own error state; the page keeps rendering its empty state.
 }
 
 const { query, data, cards, loading, error, isFallback } = storeToRefs(animeList)
 const selected = computed(() => query.value.genre)
 const sortDir = computed(() => query.value.dir)
 const page = computed(() => query.value.page)
+const resultsLabel = computed(() => formatResultCount(data.value?.total ?? cards.value.length))
 
 async function selectGenre(g: string) {
   try {
@@ -45,55 +59,83 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
 
 <template>
   <div>
-    <AnimeListGenreChips
-      :genres="genres"
-      :selected="selected"
-      :sort-dir="sortDir"
-      @select="selectGenre"
-      @toggle-sort="toggleSort"
-    />
+    <HomeHeroBanner />
 
-    <div class="mb-[18px] mt-[22px] flex items-baseline justify-between font-grotesk">
-      <div class="text-[18px] font-bold">
-        Top Rated · <span class="text-am-cyan">{{ selected }}</span>
+    <!-- What's-happening band: Latest Episodes beside the Airing Today aside. -->
+    <div class="mt-[26px] grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[24px] max-[960px]:grid-cols-1">
+      <div class="min-w-0">
+        <BaseSectionHeader icon="lucide:tv-minimal-play" title="Latest Episodes">
+          <template #meta>
+            <NuxtLink to="/schedule#latest" class="inline-flex items-center gap-1 text-am-cyan hover:underline">See all <Icon name="lucide:arrow-right" /></NuxtLink>
+          </template>
+        </BaseSectionHeader>
+        <ScheduleLatestGrid :limit="24" />
       </div>
-      <span class="font-smono text-[12px] text-am-text3">
-        <template v-if="loading"><Icon name="lucide:loader-circle" class="mr-1 animate-spin" />loading…</template>
-        <template v-else>hover a card <Icon name="lucide:chevron-down" /> · {{ (data?.total ?? cards.length).toLocaleString('en-US') }} results</template>
-      </span>
+
+      <aside>
+        <BaseSectionHeader icon="lucide:calendar-clock" title="Airing Today">
+          <template #meta>
+            <NuxtLink to="/schedule#week" class="inline-flex items-center gap-1 text-am-cyan hover:underline">Full schedule <Icon name="lucide:arrow-right" /></NuxtLink>
+          </template>
+        </BaseSectionHeader>
+        <div class="max-h-[540px] overflow-y-auto pr-1">
+          <ScheduleAiringTodayList :limit="20" />
+        </div>
+      </aside>
     </div>
 
-    <FallbackNotice v-if="isFallback" boxed />
-
-    <div v-if="loading && !cards.length" class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
-      <div
-        v-for="n in 6"
-        :key="n"
-        class="aspect-[3/4] animate-amShimmer rounded-xl bg-[linear-gradient(100deg,oklch(0.22_0.03_288)_30%,oklch(0.27_0.04_288)_50%,oklch(0.22_0.03_288)_70%)] bg-[length:200%_100%]"
+    <!-- Top Rated: its own full-width browse section. -->
+    <section class="mt-[34px]">
+      <AnimeListGenreChips
+        :genres="genres"
+        :selected="selected"
+        :sort-dir="sortDir"
+        @select="selectGenre"
+        @toggle-sort="toggleSort"
       />
-    </div>
-    <div v-else-if="cards.length">
-      <div class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
-        <AnimeListCard v-for="card in cards" :key="card.id" :card="card" />
+
+      <div class="mb-[18px] mt-[22px] flex items-baseline justify-between font-grotesk">
+        <div class="text-[18px] font-bold">
+          Top Rated · <span class="text-am-cyan">{{ selected }}</span>
+        </div>
+        <span class="font-smono text-[12px] text-am-text3">
+          <template v-if="loading"><Icon name="lucide:loader-circle" class="mr-1 animate-spin" />loading…</template>
+          <template v-else>hover a card <Icon name="lucide:chevron-down" /> · {{ resultsLabel }} results</template>
+        </span>
       </div>
-      <Pagination
-        :page="data?.page ?? page"
-        :per-page="data?.perPage ?? 12"
-        :total="data?.total ?? 0"
-        :last-page="data?.lastPage ?? 1"
-        :has-next-page="data?.hasNextPage"
-        @change="onPageChange"
-      />
-    </div>
-    <BaseEmptyState
-      v-else
-      :icon="error ? 'lucide:cloud-off' : 'lucide:search-x'"
-      :tone="error ? 'amber' : 'muted'"
-      size="md"
-      class="py-[60px]"
-    >
-      <template v-if="error">Couldn't load titles right now.</template>
-      <template v-else>No titles in <strong>{{ selected }}</strong> yet — try another genre.</template>
-    </BaseEmptyState>
+
+      <FallbackNotice v-if="isFallback" boxed />
+
+      <div v-if="loading && !cards.length" class="grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1">
+        <div
+          v-for="n in 8"
+          :key="n"
+          class="aspect-[3/4] animate-amShimmer rounded-xl bg-[linear-gradient(100deg,oklch(0.22_0.03_288)_30%,oklch(0.27_0.04_288)_50%,oklch(0.22_0.03_288)_70%)] bg-[length:200%_100%]"
+        />
+      </div>
+      <template v-else-if="cards.length">
+        <div class="grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1">
+          <AnimeListCard v-for="card in cards" :key="card.id" :card="card" />
+        </div>
+        <Pagination
+          :page="data?.page ?? page"
+          :per-page="data?.perPage ?? 12"
+          :total="data?.total ?? 0"
+          :last-page="data?.lastPage ?? 1"
+          :has-next-page="data?.hasNextPage"
+          @change="onPageChange"
+        />
+      </template>
+      <BaseEmptyState
+        v-else-if="!loading"
+        :icon="error ? 'lucide:cloud-off' : 'lucide:search-x'"
+        :tone="error ? 'amber' : 'muted'"
+        size="md"
+        class="py-[60px]"
+      >
+        <template v-if="error">Couldn't load titles right now.</template>
+        <template v-else>No titles in <strong>{{ selected }}</strong> yet — try another genre.</template>
+      </BaseEmptyState>
+    </section>
   </div>
 </template>

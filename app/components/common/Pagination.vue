@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatResultCount } from '#shared/anime'
+
 const props = defineProps<{
   page: number
   perPage: number
@@ -13,6 +15,8 @@ type PageItem = { type: 'page', n: number, active: boolean } | { type: 'gap' }
 
 const rangeStart = computed(() => (props.total === 0 ? 0 : (props.page - 1) * props.perPage + 1))
 const rangeEnd = computed(() => Math.min(props.page * props.perPage, props.total))
+// AniList caps totals at 5000; a capped figure renders as "5,000+".
+const totalLabel = computed(() => formatResultCount(props.total))
 
 const prevDisabled = computed(() => props.page <= 1)
 const nextDisabled = computed(() => props.page >= props.lastPage)
@@ -49,12 +53,12 @@ function next() {
 </script>
 
 <template>
-  <div class="mt-6 flex items-center justify-between border-t border-am-line pt-[18px]">
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-am-line pt-[18px]">
     <span class="font-smono text-[11.5px] text-am-text2">
-      Showing {{ rangeStart }}–{{ rangeEnd }} of {{ total.toLocaleString('en-US') }}
+      Showing {{ rangeStart }}–{{ rangeEnd }} of {{ totalLabel }}
     </span>
 
-    <div class="flex items-center gap-[6px]">
+    <div class="flex items-center gap-[6px] max-[540px]:w-full max-[540px]:justify-between">
       <BaseButton
         :disabled="prevDisabled"
         class="px-3 py-[7px]"

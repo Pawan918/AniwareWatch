@@ -14,6 +14,9 @@ const props = defineProps<{
   episodeNumber: number | null
   language: WatchLanguage
   languageRoute: (language: WatchLanguage) => RouteLocationRaw
+  // Source metadata shown next to the controls (was in WatchHeader).
+  provider: string | null
+  server: string | null
 }>()
 
 const languageOptions: WatchLanguage[] = ['sub', 'dub']
@@ -68,7 +71,7 @@ onBeforeUnmount(() => window.removeEventListener('message', onPlayerMessage))
   <!-- Video player + language toggle -->
   <section class="flex min-w-0 flex-col gap-3">
     <div
-      class="overflow-hidden rounded-card border border-[oklch(0.42_0.05_285/0.28)] bg-black transition-shadow duration-500"
+      class="overflow-hidden rounded-card border border-am-line bg-black transition-shadow duration-500"
       :class="!iframeLoading && embedUrl ? 'shadow-pop' : 'shadow-card'"
     >
       <ClientOnly>
@@ -88,7 +91,7 @@ onBeforeUnmount(() => window.removeEventListener('message', onPlayerMessage))
 
           <div
             v-if="pending || (embedUrl && iframeLoading)"
-            class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[oklch(0.08_0.02_285)]"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-am-player"
           >
             <Icon name="lucide:loader-circle" class="animate-spin text-[40px] text-am-cyan" />
             <div class="text-center">
@@ -115,7 +118,7 @@ onBeforeUnmount(() => window.removeEventListener('message', onPlayerMessage))
       </ClientOnly>
     </div>
 
-    <!-- Language toggle + player error -->
+    <!-- Language toggle + source meta + player error -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex gap-2" aria-label="Audio language">
         <BaseToggleButton
@@ -125,12 +128,20 @@ onBeforeUnmount(() => window.removeEventListener('message', onPlayerMessage))
           :active="language === option"
           shape="pill"
           variant="tile"
-          class="px-4 py-1.5 font-smono text-[11px] uppercase"
+          class="min-h-[38px] px-4 py-1.5 font-smono text-[11px] uppercase max-[640px]:min-h-11"
         >
           <Icon name="lucide:languages" class="text-[12px]" />{{ option }}
         </BaseToggleButton>
       </div>
-      <p v-if="playerError" class="font-smono text-[11px] text-am-amber">{{ playerError }}</p>
+      <div
+        v-if="provider || server"
+        class="flex items-center gap-2 font-smono text-[10px] uppercase tracking-[1px] text-am-text3"
+      >
+        <span v-if="provider" class="inline-flex items-center gap-1"><Icon name="lucide:radio" class="text-[11px]" />{{ provider }}</span>
+        <span v-if="provider && server" class="text-am-cyan">·</span>
+        <span v-if="server" class="inline-flex items-center gap-1"><Icon name="lucide:languages" class="text-[11px]" />{{ server }}</span>
+      </div>
     </div>
+    <p v-if="playerError" class="font-smono text-[11px] text-am-amber">{{ playerError }}</p>
   </section>
 </template>

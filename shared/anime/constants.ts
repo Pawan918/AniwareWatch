@@ -42,6 +42,19 @@ export const GENRE_CHIPS = ['All', ...KNOWN_GENRES] as const
 // Shared cutoff so the server `topRated` flag and the client score colour agree.
 export const EPISODE_TOP_RATED_MIN = 4.3
 
+// AniList refuses to serve list entries past its 5000-result depth cap (see also
+// WATCH_EPISODE_MAX in query.ts). The server clamps total/lastPage to it, and the
+// client renders a capped total as "5,000+" via formatResultCount below.
+export const ANILIST_MAX_RESULTS = 5000
+
+// Result-count label shared by the list header and Pagination, so the two can never
+// disagree on how a capped total is presented.
+export function formatResultCount(total: number): string {
+  return total >= ANILIST_MAX_RESULTS
+    ? `${ANILIST_MAX_RESULTS.toLocaleString('en-US')}+`
+    : total.toLocaleString('en-US')
+}
+
 // Declarative threshold lookup: returns the value of the first band whose `min` is <= n.
 // Bands must be ordered high → low. Each call site supplies its OWN bands — the score
 // schemes differ on purpose (ring 85/70, distribution 80/60, badge 85, label 85/70/50),

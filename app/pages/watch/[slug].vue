@@ -55,18 +55,17 @@ useHead(() => ({
 </script>
 
 <template>
-  <div class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
+  <!-- overflow-hidden clips the header stripe + theater strip to the card radius -->
+  <div class="overflow-hidden rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
     <WatchHeader
       :title="watchData?.title || 'Watch'"
       :back-to="backToDetail"
       :episode-number="selectedEpisode?.number ?? null"
-      :provider="watchData?.provider ?? null"
-      :server="watchData?.server ?? null"
     />
 
-    <div class="p-[22px] max-[640px]:p-4">
-      <!-- Zone A: Video + Episode sidebar -->
-      <div class="grid grid-cols-[1fr_340px] items-start gap-5 max-[960px]:grid-cols-1">
+    <!-- Theater strip: player + episode rail on a full-bleed dark stage -->
+    <div class="border-b border-am-line bg-am-player p-[22px] max-[640px]:p-4">
+      <div class="grid grid-cols-[minmax(0,1fr)_340px] items-stretch gap-5 max-[960px]:grid-cols-1">
         <WatchPlayer
           :embed-url="embedUrl"
           :pending="pending"
@@ -76,30 +75,38 @@ useHead(() => ({
           :episode-number="selectedEpisode?.number ?? null"
           :language="language"
           :language-route="languageRoute"
+          :provider="watchData?.provider ?? null"
+          :server="watchData?.server ?? null"
         />
-        <WatchEpisodeBrowser
-          :episodes="episodes"
-          :pending="pending"
-          :episode-number="episodeNumber"
-          :selected-number="selectedEpisode?.number ?? null"
-          :episode-route="episodeRoute"
-        />
-      </div>
-
-      <!-- Zone B: Episode info + Discussion -->
-      <div class="mt-5 grid grid-cols-[1.5fr_1fr] gap-4 max-[760px]:grid-cols-1">
-        <WatchEpisodeInfo
-          :info="episodeInfo ?? null"
-          :pending="episodeInfoPending"
-          :error="!!episodeInfoError"
-        />
-        <WatchDiscussion
-          :discussion="episodeInfo?.discussion ?? null"
-          :pending="episodeInfoPending"
-          :episode-number="episodeNumber"
-          :episode-url="episodeInfo?.episode?.url ?? null"
-        />
+        <!-- The cell stretches to the player row's height without contributing to it;
+             the rail fills it via absolute inset, so the two columns always align. -->
+        <div class="relative max-[960px]:static">
+          <WatchEpisodeBrowser
+            class="absolute inset-0 max-[960px]:static"
+            :episodes="episodes"
+            :pending="pending"
+            :episode-number="episodeNumber"
+            :selected-number="selectedEpisode?.number ?? null"
+            :episode-route="episodeRoute"
+          />
+        </div>
       </div>
     </div>
+
+    <AnimeDetailSection>
+      <WatchEpisodeInfo
+        :info="episodeInfo ?? null"
+        :pending="episodeInfoPending"
+        :error="!!episodeInfoError"
+      />
+    </AnimeDetailSection>
+    <AnimeDetailSection :divider="false">
+      <WatchDiscussion
+        :discussion="episodeInfo?.discussion ?? null"
+        :pending="episodeInfoPending"
+        :episode-number="episodeNumber"
+        :episode-url="episodeInfo?.episode?.url ?? null"
+      />
+    </AnimeDetailSection>
   </div>
 </template>

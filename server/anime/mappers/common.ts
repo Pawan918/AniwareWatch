@@ -76,6 +76,8 @@ export function statusTone(status: string | undefined | null): AnimeCard['status
 }
 
 export function airedEpisodes(m: AniMedia): number | null {
+  // NOT_YET_RELEASED must stay 0 (not null): mapSyntheticEpisodes counts on it to
+  // avoid fabricating episode stubs for unaired shows.
   if (m.status === 'NOT_YET_RELEASED') return 0
   if (m.status === 'RELEASING' && typeof m.nextAiringEpisode?.episode === 'number') {
     return Math.max(0, m.nextAiringEpisode.episode - 1)
@@ -85,6 +87,12 @@ export function airedEpisodes(m: AniMedia): number | null {
 }
 
 export function episodeProgress(m: AniMedia): string {
+  // Unaired titles read as a plan, not progress — "0 aired / 12 planned" makes an
+  // announcement look broken.
+  if (m.status === 'NOT_YET_RELEASED') {
+    return typeof m.episodes === 'number' ? `${m.episodes} planned` : 'Episodes TBA'
+  }
+
   const planned = typeof m.episodes === 'number' ? m.episodes : null
   const aired = airedEpisodes(m)
 
@@ -93,9 +101,7 @@ export function episodeProgress(m: AniMedia): string {
     return `${aired} aired / ${planned} planned`
   }
   if (aired != null) return `${aired} aired`
-  if (planned != null) return m.status === 'RELEASING' || m.status === 'NOT_YET_RELEASED'
-    ? `${planned} planned`
-    : `${planned} episodes`
+  if (planned != null) return m.status === 'RELEASING' ? `${planned} planned` : `${planned} episodes`
   return 'Episodes TBA'
 }
 
@@ -128,7 +134,8 @@ export function formatDateLabel(iso: string | null | undefined): string {
 }
 
 export function metaStr(year: number | null, eps: number | null, studio: string): string {
-  return [year, eps ? `${eps} EP` : null, studio].filter(Boolean).join(' | ')
+  // core() defaults studio to '-'; drop the placeholder rather than render "2026 | -".
+  return [year, eps ? `${eps} EP` : null, studio !== '-' ? studio : null].filter(Boolean).join(' | ')
 }
 
 export function seasonMeta(m: AniMedia): string {

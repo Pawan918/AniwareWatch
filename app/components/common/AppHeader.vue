@@ -4,15 +4,21 @@ const route = useRoute()
 const items = [
   { label: 'Browse', to: '/', key: 'browse', icon: 'lucide:layout-grid' },
   { label: 'Genres', to: '/', key: 'genres', icon: 'lucide:tags' },
+  { label: 'Schedule', to: '/schedule', key: 'schedule', icon: 'lucide:calendar-clock' },
   { label: 'Rankings', to: '/compare', key: 'rankings', icon: 'lucide:list-ordered' },
   { label: 'Lists', to: '/compare', key: 'lists', icon: 'lucide:bookmark' }
 ]
 
 const activeKey = computed(() => {
+  if (route.path.startsWith('/schedule')) return 'schedule'
   if (route.path.startsWith('/compare')) return 'rankings'
   if (route.path === '/') return 'genres'
   return ''
 })
+
+// Below 820px the inline nav is hidden; the hamburger opens this panel instead.
+const menuOpen = ref(false)
+watch(() => route.path, () => { menuOpen.value = false })
 </script>
 
 <template>
@@ -34,9 +40,34 @@ const activeKey = computed(() => {
 
       <SearchBar class="ml-auto w-[230px] min-w-0 max-[820px]:ml-0 max-[820px]:w-auto max-[820px]:flex-1" />
 
+      <button
+        type="button"
+        class="hidden h-11 w-11 flex-none items-center justify-center rounded-lg border border-am-line2 text-am-text2 transition-colors hover:text-am-text max-[820px]:inline-flex"
+        :aria-expanded="menuOpen"
+        aria-label="Toggle navigation menu"
+        @click="menuOpen = !menuOpen"
+      >
+        <Icon :name="menuOpen ? 'lucide:x' : 'lucide:menu'" class="text-[18px]" />
+      </button>
+
       <div class="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full bg-avatar-grad text-am-ink">
         <Icon name="lucide:user" class="text-[18px]" />
       </div>
     </div>
+
+    <!-- Mobile nav panel (hamburger) -->
+    <nav
+      v-if="menuOpen"
+      class="mx-auto hidden max-w-[1180px] flex-col gap-1.5 px-4 pb-4 font-grotesk text-[13px] text-am-text2 max-[820px]:flex"
+    >
+      <NuxtLink
+        v-for="item in items"
+        :key="item.key"
+        :to="item.to"
+        class="flex items-center gap-2.5 rounded-xl bg-am-row px-4 py-3 transition-colors hover:bg-am-row2 hover:text-am-text"
+        :class="{ 'text-am-cyan': activeKey === item.key }"
+        @click="menuOpen = false"
+      ><Icon :name="item.icon" class="text-[15px]" />{{ item.label }}</NuxtLink>
+    </nav>
   </header>
 </template>

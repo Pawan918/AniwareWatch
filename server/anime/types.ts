@@ -27,6 +27,7 @@ export interface AniMedia {
   studios?: { nodes?: { name: string }[] }
   coverImage?: { extraLarge?: string; large?: string; color?: string | null }
   bannerImage?: string | null
+  isAdult?: boolean | null
   description?: string | null
   externalLinks?: { site: string; url: string; type: string; icon?: string | null; color?: string | null }[]
   tags?: { name: string; rank: number; isGeneralSpoiler?: boolean }[]
@@ -65,4 +66,16 @@ export interface AniMedia {
       }
     }[]
   }
+}
+
+// One AniList Page.airingSchedules node — an episode's scheduled/actual air time.
+// timeUntilAiring is deliberately not modeled: it's computed by AniList at query
+// time and goes stale once the response is cached, so callers must recompute a
+// countdown from airingAt instead.
+export interface AniAiringSchedule {
+  id: number
+  mediaId: number
+  episode: number
+  airingAt: number // unix seconds, UTC
+  media: AniMedia | null
 }

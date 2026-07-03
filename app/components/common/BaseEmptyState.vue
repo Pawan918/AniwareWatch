@@ -23,7 +23,7 @@ const MSG_SIZE = { sm: 'text-[11px] leading-5', md: 'text-[13px]' } as const
 <template>
   <div
     :class="props.fill
-      ? 'absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[oklch(0.08_0.02_285)] px-6 text-center'
+      ? 'absolute inset-0 flex flex-col items-center justify-center gap-4 bg-am-player px-6 text-center'
       : 'flex flex-col items-center gap-3 text-center'"
   >
     <slot name="icon">

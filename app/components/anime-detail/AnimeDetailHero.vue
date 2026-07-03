@@ -1,23 +1,35 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { AnimeDetail } from '#shared/anime'
 
-defineProps<{
+const props = defineProps<{
   detail: AnimeDetail
   tagStyle: (index: number) => Record<string, string>
 }>()
+
+const heroImage = computed(() => heroImageSource(props.detail.banner, props.detail.cover))
 </script>
 
 <template>
   <div class="relative h-[316px] bg-stripe-hero" :style="{ background: detail.color || undefined }">
     <NuxtImg
-      v-if="detail.banner || detail.cover"
-      :src="detail.banner || detail.cover!"
+      v-if="heroImage"
+      :src="heroImage.src"
+      :width="heroImage.width"
+      :height="heroImage.height"
       :alt="detail.title"
+      densities="1x"
+      quality="90"
       fit="cover"
       class="absolute inset-0 h-full w-full object-cover [object-position:center_30%]"
     />
     <span v-else class="absolute left-4 top-[14px] inline-flex items-center gap-1.5 font-smono text-[10px] tracking-[2px] text-[oklch(0.72_0.04_292/0.55)]"><Icon name="lucide:image-off" />KEY VISUAL · 16:9</span>
-    <div class="absolute inset-0 bg-fade-hero" />
+    <div
+      class="absolute inset-0 bg-fade-hero"
+      :style="detail.color
+        ? { background: `linear-gradient(185deg, transparent 16%, color-mix(in oklab, ${detail.color} 50%, oklch(0.14 0.03 288)) 52%, oklch(0.15 0.03 288/.95) 90%)` }
+        : undefined"
+    />
     <div class="absolute bottom-[22px] left-[26px] right-[26px]">
       <div class="mb-3 flex flex-wrap gap-[7px]">
         <span

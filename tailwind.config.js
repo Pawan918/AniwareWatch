@@ -28,7 +28,8 @@ export default {
           line2: 'oklch(0.45 0.05 285 / 0.4)', // control border (buttons, inputs, chips)
           row: 'oklch(0.2 0.03 290)', // sunken list-row bg + dark skeleton
           row2: 'oklch(0.24 0.03 290)', // row hover bg + light skeleton
-          inset: 'oklch(0.17 0.025 290)' // deep panel bg (episode browser, discussion inner)
+          inset: 'oklch(0.17 0.025 290)', // deep panel bg (episode browser, discussion inner)
+          player: 'oklch(0.08 0.02 285)' // near-black stage: watch theater strip, player overlays
         }
       },
       fontFamily: {
@@ -45,6 +46,7 @@ export default {
         pop: '0 26px 55px rgba(4,3,18,.65), 0 0 30px oklch(0.86 0.16 200/.14)',
         'glow-green': '0 0 12px oklch(0.88 0.19 135/.6)',
         'glow-cyan': '0 0 16px oklch(0.86 0.16 200/.5)',
+        'glow-amber': '0 0 12px oklch(0.82 0.12 70/.5)',
         'glow-ring': '0 0 26px oklch(0.88 0.19 135/.3)',
         'inset-cover': 'inset 0 0 0 1px oklch(0.6 0.1 285/.2)'
       },

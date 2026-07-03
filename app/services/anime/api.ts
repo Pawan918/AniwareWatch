@@ -1,4 +1,13 @@
-import type { AnimeCompareResponse, AnimeDetailResponse, AnimeListQuery, AnimeListResponse, AnimeSearchResponse } from '#shared/anime'
+import type {
+  AnimeCompareResponse,
+  AnimeDetailResponse,
+  AnimeListQuery,
+  AnimeListResponse,
+  AnimeSearchResponse,
+  AnimeTrendingResponse,
+  LatestEpisodesResponse,
+  WeeklyScheduleResponse
+} from '#shared/anime'
 import { normalizeListQuery } from '#shared/anime'
 
 export function fetchAnimeList(query: AnimeListQuery = {}) {
@@ -15,4 +24,20 @@ export function fetchAnimeCompare() {
 
 export function fetchAnimeDetail(id: number) {
   return $fetch<AnimeDetailResponse>(`/api/anime/${id}`)
+}
+
+export function fetchTrendingAnime() {
+  return $fetch<AnimeTrendingResponse>('/api/anime/trending')
+}
+
+export function fetchUpcomingAnime(page = 1) {
+  return $fetch<AnimeListResponse>('/api/anime/upcoming', { query: { page } })
+}
+
+export function fetchWeeklySchedule() {
+  return $fetch<WeeklyScheduleResponse>('/api/anime/schedule')
+}
+
+export function fetchLatestEpisodes() {
+  return $fetch<LatestEpisodesResponse>('/api/anime/latest-episodes')
 }

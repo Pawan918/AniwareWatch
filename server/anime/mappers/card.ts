@@ -4,7 +4,7 @@ import type { AnimeCard, CompareRow, Verdict } from '#shared/anime'
 import { VERDICT_COLORS, VERDICT_LABELS } from '#shared/anime'
 import type { AniMedia } from '../types'
 import {
-  core, episodeProgress, metaStr, statusLabel, statusTone, stripHtml, truncate
+  core, dateLabel, episodeProgress, metaStr, statusLabel, statusTone, stripHtml, truncate
 } from './common'
 
 function verdictOf(avg: number, mean: number): Verdict {
@@ -29,13 +29,15 @@ export function mapCard(m: AniMedia): AnimeCard {
     metarank: c.avg,
     synopsis: truncate(stripHtml(m.description || ''), 150),
     cover: m.coverImage?.extraLarge || m.coverImage?.large || null,
+    banner: m.bannerImage || null,
     color: c.color,
     accent: c.accent,
     meta: metaStr(m.seasonYear ?? null, m.episodes ?? null, c.studio),
     platsStr: streaming.slice(0, 3).join(' | '),
     episodeCount: episodeProgress(m),
     episodeStatus: statusLabel(m.status ?? null),
-    statusTone: statusTone(m.status ?? null)
+    statusTone: statusTone(m.status ?? null),
+    premiereStr: m.status === 'NOT_YET_RELEASED' ? (dateLabel(m) || 'TBA') : undefined
   }
 }
 

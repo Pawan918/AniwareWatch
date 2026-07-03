@@ -30,8 +30,9 @@ export function normalizeListQuery(query: AnimeListQuery = {}): NormalizedListQu
   }
 }
 
-// Upper bound for watch episode numbers (matches AniList's 5000-entry depth cap; also
-// keeps the synthesised episode list bounded for never-ending shows).
+// Upper bound for watch episode numbers (matches AniList's 5000-entry depth cap —
+// the same limit ANILIST_MAX_RESULTS in constants.ts encodes for list pagination;
+// also keeps the synthesised episode list bounded for never-ending shows).
 export const WATCH_EPISODE_MAX = 5000
 
 // ?episode= from a URL → a safe integer in [1, WATCH_EPISODE_MAX]. Garbage becomes 1.

@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { useAnimeLatestEpisodesStore } from '~/stores/anime/latestEpisodes'
+import { useAnimeScheduleStore } from '~/stores/anime/schedule'
+import { useAnimeUpcomingStore } from '~/stores/anime/upcoming'
+
+const schedule = useAnimeScheduleStore()
+const latest = useAnimeLatestEpisodesStore()
+const upcoming = useAnimeUpcomingStore()
+
+try {
+  await Promise.all([schedule.fetchWeek(), latest.fetchLatest(), upcoming.fetchUpcoming(1)])
+} catch {
+  // Each store keeps its own error/empty state; the page keeps rendering.
+}
+
+const navItems = [
+  { key: 'week', label: 'This Week' },
+  { key: 'latest', label: 'Latest Episodes' },
+  { key: 'upcoming', label: 'Upcoming' }
+]
+
+// Local date — depends on the viewer's timezone, so it only renders client-side.
+const todayLabel = computed(() =>
+  new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+)
+
+async function onUpcomingPageChange(page: number) {
+  try {
+    await upcoming.fetchUpcoming(page)
+    // Upcoming is the last section — jumping to the page top would strand the
+    // user at "This Week". scroll-mt on the wrapper handles the sticky offset.
+    document.getElementById('upcoming')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } catch {
+    // Error state is rendered by the template.
+  }
+}
+
+useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
+</script>
+
+<template>
+  <div class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
+    <div class="flex flex-wrap items-center gap-4 border-b border-am-line px-[26px] py-5">
+      <div class="text-[19px] font-bold">
+        Schedule <span class="text-am-cyan">· <ClientOnly>{{ todayLabel }}</ClientOnly></span>
+      </div>
+      <span class="ml-auto font-smono text-[11px] text-am-text3">all times local</span>
+    </div>
+
+    <AnimeDetailNav :items="navItems" />
+
+    <div id="week" class="scroll-mt-[125px]">
+      <AnimeDetailSection>
+        <BaseSectionHeader icon="lucide:calendar-clock" title="This Week" meta="next 7 days" />
+        <FallbackNotice v-if="schedule.isFallback" boxed />
+        <ScheduleWeekSection />
+      </AnimeDetailSection>
+    </div>
+
+    <div id="latest" class="scroll-mt-[125px]">
+      <AnimeDetailSection>
+        <BaseSectionHeader icon="lucide:tv-minimal-play" title="Latest Episodes" meta="last 48h" />
+        <FallbackNotice v-if="latest.isFallback" boxed />
+        <ScheduleLatestList :limit="24" />
+      </AnimeDetailSection>
+    </div>
+
+    <div id="upcoming" class="scroll-mt-[125px]">
+      <AnimeDetailSection :divider="false">
+        <BaseSectionHeader icon="lucide:sparkles" title="Upcoming Anime" meta="by popularity" />
+        <FallbackNotice v-if="upcoming.isFallback" boxed />
+
+        <div v-if="upcoming.items.length" class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
+          <AnimeListCard v-for="card in upcoming.items" :key="card.id" :card="card" />
+        </div>
+        <BaseEmptyState v-else icon="lucide:cloud-off" tone="muted" size="md" class="py-[40px]">
+          No upcoming anime to show right now.
+        </BaseEmptyState>
+
+        <Pagination
+          v-if="upcoming.response"
+          :page="upcoming.response.page"
+          :per-page="upcoming.response.perPage"
+          :total="upcoming.response.total"
+          :last-page="upcoming.response.lastPage"
+          :has-next-page="upcoming.response.hasNextPage"
+          @change="onUpcomingPageChange"
+        />
+      </AnimeDetailSection>
+    </div>
+  </div>
+</template>

@@ -11,7 +11,7 @@ const TONE = {
   row: 'bg-am-row',
   row2: 'bg-am-row2',
   tile: 'bg-am-tile',
-  player: 'bg-[oklch(0.08_0.02_285)]'
+  player: 'bg-am-player'
 } as const
 const ROUNDED = { sm: 'rounded', xl: 'rounded-xl', none: '' } as const
 </script>

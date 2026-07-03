@@ -44,6 +44,8 @@ export interface AnimeCard {
   episodeCount: string
   episodeStatus: string | null
   statusTone: 'airing' | 'finished' | 'upcoming' | 'paused' | 'unknown'
+  premiereStr?: string // premiere date label ("Apr 2026" / "TBA"), only for NOT_YET_RELEASED
+  banner: string | null // wide key visual (AniList bannerImage); hero/spotlight use
 }
 
 // Response shape of GET /api/anime/list — a page of cards plus paging metadata.
@@ -57,6 +59,13 @@ export interface AnimeListResponse {
   total: number
   lastPage: number
   hasNextPage: boolean
+}
+
+// Response shape of GET /api/anime/trending — the top N anime by AniList's
+// trending rank, for the home hero spotlight. Rank = array index + 1.
+export interface AnimeTrendingResponse {
+  items: AnimeCard[]
+  source: AnimeSource
 }
 
 // Response shape of GET /api/anime/search — the echoed query plus matching cards.
@@ -289,6 +298,47 @@ export interface AnimeDetail {
 
 export interface AnimeDetailResponse {
   detail: AnimeDetail | null
+  source: AnimeSource
+}
+
+// Slim card for schedule/latest-episode lists — not AnimeCard. These lists carry
+// up to a few hundred entries, so we avoid shipping synopsis/streaming/meta strings
+// that aren't rendered here.
+export interface ScheduleCard {
+  id: number
+  title: string
+  native: string
+  cover: string | null
+  color: string | null
+  accent: string
+  genre: string
+  statusTone: AnimeCard['statusTone']
+}
+
+// One episode's airing. airingAt is raw UTC unix seconds — the client derives
+// weekday bucket, local time labels and "airs in"/"aired ago" countdowns from it;
+// the server never bakes in a timezone assumption.
+export interface AiringScheduleEntry {
+  id: number // AiringSchedule node id — stable per-episode-airing key
+  anime: ScheduleCard
+  episode: number
+  airingAt: number
+}
+
+// Response shape of GET /api/anime/schedule — the next 7 days of episode airings,
+// sorted airingAt ascending. Not pre-grouped by weekday: "day" is a local-time
+// concept the server can't resolve on the client's behalf.
+export interface WeeklyScheduleResponse {
+  entries: AiringScheduleEntry[]
+  windowStart: number // unix seconds, server "now" at fetch time
+  windowEnd: number
+  source: AnimeSource
+}
+
+// Response shape of GET /api/anime/latest-episodes — episodes aired in the last
+// 48h, sorted airingAt descending (newest first).
+export interface LatestEpisodesResponse {
+  entries: AiringScheduleEntry[]
   source: AnimeSource
 }
 

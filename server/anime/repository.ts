@@ -5,9 +5,13 @@ import type {
   AnimeEpisodesResponse,
   AnimeListResponse,
   AnimeSearchResponse,
-  SortDir
+  AnimeTrendingResponse,
+  LatestEpisodesResponse,
+  SortDir,
+  WeeklyScheduleResponse
 } from '#shared/anime'
-import { fetchAnimeMediaDetail, fetchAnimeSearch, fetchTopMedia } from './client'
+import { ANILIST_MAX_RESULTS } from '#shared/anime'
+import { fetchAiringSchedules, fetchAnimeMediaDetail, fetchAnimeSearch, fetchTopMedia, fetchUpcomingMedia } from './client'
 import { FALLBACK_MEDIA } from './fallback'
 import {
   fetchJikanEpisodeDetail,
@@ -17,20 +21,54 @@ import {
   type JikanEpisodeDetail,
   type JikanForumTopic
 } from './jikan'
-import { mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion } from './mappers'
-import type { AniMedia, AniPageInfo } from './types'
+import { mapAiringSchedule, mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion } from './mappers'
+import type { AniAiringSchedule, AniMedia, AniPageInfo } from './types'
 
 const PER_PAGE = 12
 const SEARCH_PER_PAGE = 8
 const SEARCH_MIN_CHARS = 2
 
+// AniList refuses to serve entries past its 5000-result depth cap, yet reports the
+// capped figure in pageInfo.total/lastPage verbatim. Clamp everything we emit — and
+// every page we request — to the depth that is actually reachable. floor, not ceil:
+// AniList won't serve the partial page that crosses the cap (416 at 12/page).
+const MAX_LIST_PAGE = Math.max(1, Math.floor(ANILIST_MAX_RESULTS / PER_PAGE))
+
+function clampListPage(page: number): number {
+  return Math.min(Math.max(1, Math.floor(page) || 1), MAX_LIST_PAGE)
+}
+
+function clampPageInfo(pageInfo: AniPageInfo) {
+  const lastPage = Math.min(Math.max(1, pageInfo.lastPage), MAX_LIST_PAGE)
+  const page = Math.min(Math.max(1, pageInfo.currentPage), lastPage)
+  return {
+    page,
+    perPage: PER_PAGE,
+    total: Math.min(pageInfo.total, ANILIST_MAX_RESULTS),
+    lastPage,
+    hasNextPage: pageInfo.hasNextPage && page < lastPage
+  }
+}
+
+const SCHEDULE_PAST_WINDOW_S = 60 * 60 * 48 // Latest Episodes: last 48h
+const SCHEDULE_FUTURE_WINDOW_S = 60 * 60 * 24 * 7 // This Week: next 7 days
+const SCHEDULE_PAGE_CAP = 8 // hard stop even if hasNextPage=true, bounds worst-case latency;
+// the fetch sorts TIME ascending, so hitting the cap thins the LAST days of the week first
+const SCHEDULE_PER_PAGE = 50
+
 // Caching lives around the throw-on-failure fetch, not on the route handler.
 // Nitro only persists resolved values: when AniList fails or returns nothing,
 // these throw, so fallback data is never written into the cache.
+//
+// Exception — an empty page PAST the first is a real answer, not a failure:
+// AniList advertises total=5000/lastPage=416 for filtered queries but the
+// filtered set can end far earlier, and pages beyond it return 200 with no
+// media. Those resolve (and cache) so the caller can report an honest empty
+// page instead of degrading to the local fallback list.
 const cachedTopMedia = defineCachedFunction(
   async (genre: string | null, perPage: number, page: number, sort: string[]): Promise<{ media: AniMedia[]; pageInfo: AniPageInfo }> => {
     const res = await fetchTopMedia(genre, perPage, page, sort)
-    if (!res.media.length) throw new Error('AniList returned no media')
+    if (!res.media.length && (page === 1 || !res.pageInfo)) throw new Error('AniList returned no media')
     return res
   },
   {
@@ -89,6 +127,55 @@ const cachedEpisodeForum = defineCachedFunction(
   }
 )
 
+async function fetchAllAiringSchedules(
+  airingAtGreater: number,
+  airingAtLesser: number,
+  sort: string[]
+): Promise<AniAiringSchedule[]> {
+  const out: AniAiringSchedule[] = []
+  for (let page = 1; page <= SCHEDULE_PAGE_CAP; page++) {
+    const { schedules, hasNextPage } = await fetchAiringSchedules(airingAtGreater, airingAtLesser, sort, page, SCHEDULE_PER_PAGE)
+    out.push(...schedules)
+    if (!hasNextPage) break
+  }
+  return out
+}
+
+// This Week: paginated forward fetch, cached 10m — shorter than the 30m list cache
+// since episodes air continuously and this data goes stale faster.
+const cachedWeeklySchedule = defineCachedFunction(
+  async (): Promise<AniAiringSchedule[]> => {
+    const now = Math.floor(Date.now() / 1000)
+    const schedules = await fetchAllAiringSchedules(now, now + SCHEDULE_FUTURE_WINDOW_S, ['TIME'])
+    if (!schedules.length) throw new Error('AniList returned no airing schedule')
+    return schedules
+  },
+  { maxAge: 60 * 10, name: 'anime-schedule-week', getKey: () => 'week' }
+)
+
+// Latest Episodes: single page, sort TIME_DESC, cached 10m.
+const cachedLatestEpisodes = defineCachedFunction(
+  async (): Promise<AniAiringSchedule[]> => {
+    const now = Math.floor(Date.now() / 1000)
+    const { schedules } = await fetchAiringSchedules(now - SCHEDULE_PAST_WINDOW_S, now, ['TIME_DESC'], 1, SCHEDULE_PER_PAGE)
+    if (!schedules.length) throw new Error('AniList returned no recent episodes')
+    return schedules
+  },
+  { maxAge: 60 * 10, name: 'anime-latest-episodes', getKey: () => 'latest' }
+)
+
+// Upcoming: same 30m TTL as the browse list — a popularity-ranked upcoming slate
+// doesn't churn as fast as live airing schedules.
+const cachedUpcoming = defineCachedFunction(
+  async (perPage: number, page: number) => {
+    const res = await fetchUpcomingMedia(perPage, page)
+    // Same empty-deep-page exception as cachedTopMedia above.
+    if (!res.media.length && (page === 1 || !res.pageInfo)) throw new Error('AniList returned no upcoming media')
+    return res
+  },
+  { maxAge: 60 * 30, name: 'anime-upcoming', getKey: (perPage: number, page: number) => `${perPage}:${page}` }
+)
+
 function logFallback(scope: string, err: any) {
   console.error('[anime] %s fallback name=%s status=%s msg=%s', scope, err?.name, err?.status, err?.message)
 }
@@ -112,18 +199,15 @@ export async function getAnimeList(
 ): Promise<AnimeListResponse> {
   const g = genre && genre !== 'All' ? genre : null
   const sort = dir === 'asc' ? ['SCORE'] : ['SCORE_DESC']
+  const safePage = clampListPage(page)
   return withFallback<AnimeListResponse>(
-    `list genre=${genre ?? 'All'} page=${page}`,
+    `list genre=${genre ?? 'All'} page=${safePage}`,
     async () => {
-      const { media, pageInfo } = await cachedTopMedia(g, PER_PAGE, page, sort)
+      const { media, pageInfo } = await cachedTopMedia(g, PER_PAGE, safePage, sort)
       return {
         items: media.map(mapCard),
         source: 'anilist',
-        page: pageInfo.currentPage,
-        perPage: PER_PAGE,
-        total: pageInfo.total,
-        lastPage: pageInfo.lastPage,
-        hasNextPage: pageInfo.hasNextPage
+        ...clampPageInfo(pageInfo)
       }
     },
     () => {
@@ -158,6 +242,22 @@ export async function searchAnime(query: string): Promise<AnimeSearchResponse> {
     `search q=${q}`,
     async () => ({ query: q, results: (await cachedSearch(q)).map(mapCard) }),
     () => ({ query: q, results: [] })
+  )
+}
+
+// Top N by AniList's live trending rank, for the home hero spotlight. Reuses the
+// list memo — its cache key includes the sort, so TRENDING_DESC entries never
+// collide with the SCORE_DESC browse pages.
+const TRENDING_COUNT = 10
+
+export async function getTrending(): Promise<AnimeTrendingResponse> {
+  return withFallback<AnimeTrendingResponse>(
+    'trending',
+    async () => {
+      const { media } = await cachedTopMedia(null, TRENDING_COUNT, 1, ['TRENDING_DESC'])
+      return { items: media.map(mapCard), source: 'anilist' }
+    },
+    () => ({ items: FALLBACK_MEDIA.slice(0, TRENDING_COUNT).map(mapCard), source: 'fallback' })
   )
 }
 
@@ -258,4 +358,49 @@ export async function getAnimeEpisodeDetail(
     logFallback(`episode-detail id=${id} mal=${idMal} episode=${episode}`, error)
     return unavailable('Jikan has no additional information for this episode.')
   }
+}
+
+// Fallback for all three schedule reads below is an empty list, not synthesized
+// data: FALLBACK_MEDIA has zero RELEASING/NOT_YET_RELEASED entries, and inventing
+// fake air times would misrepresent real-world schedule state.
+
+export async function getWeeklySchedule(): Promise<WeeklyScheduleResponse> {
+  const now = Math.floor(Date.now() / 1000)
+  return withFallback<WeeklyScheduleResponse>(
+    'schedule-week',
+    async () => ({
+      entries: mapAiringSchedule(await cachedWeeklySchedule()).sort((a, b) => a.airingAt - b.airingAt),
+      windowStart: now,
+      windowEnd: now + SCHEDULE_FUTURE_WINDOW_S,
+      source: 'anilist'
+    }),
+    () => ({ entries: [], windowStart: now, windowEnd: now + SCHEDULE_FUTURE_WINDOW_S, source: 'fallback' })
+  )
+}
+
+export async function getLatestEpisodes(): Promise<LatestEpisodesResponse> {
+  return withFallback<LatestEpisodesResponse>(
+    'latest-episodes',
+    async () => ({
+      entries: mapAiringSchedule(await cachedLatestEpisodes()).sort((a, b) => b.airingAt - a.airingAt),
+      source: 'anilist'
+    }),
+    () => ({ entries: [], source: 'fallback' })
+  )
+}
+
+export async function getUpcomingAnime(page = 1): Promise<AnimeListResponse> {
+  const safePage = clampListPage(page)
+  return withFallback<AnimeListResponse>(
+    `upcoming page=${safePage}`,
+    async () => {
+      const { media, pageInfo } = await cachedUpcoming(PER_PAGE, safePage)
+      return {
+        items: media.map(mapCard),
+        source: 'anilist',
+        ...clampPageInfo(pageInfo)
+      }
+    },
+    () => ({ items: [], source: 'fallback', page: 1, perPage: PER_PAGE, total: 0, lastPage: 1, hasNextPage: false })
+  )
 }
