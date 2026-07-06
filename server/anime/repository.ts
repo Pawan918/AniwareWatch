@@ -12,7 +12,6 @@ import type {
 } from '#shared/anime'
 import { ANILIST_MAX_RESULTS } from '#shared/anime'
 import { fetchAiringSchedules, fetchAnimeMediaDetail, fetchAnimeSearch, fetchTopMedia, fetchUpcomingMedia } from './client'
-import { FALLBACK_MEDIA } from './fallback'
 import {
   fetchJikanEpisodeDetail,
   fetchJikanEpisodeForum,
@@ -58,13 +57,14 @@ const SCHEDULE_PER_PAGE = 50
 
 // Caching lives around the throw-on-failure fetch, not on the route handler.
 // Nitro only persists resolved values: when AniList fails or returns nothing,
-// these throw, so fallback data is never written into the cache.
+// these throw (and the caller turns that into a 502), so a transient outage is
+// never written into the cache.
 //
 // Exception — an empty page PAST the first is a real answer, not a failure:
 // AniList advertises total=5000/lastPage=416 for filtered queries but the
 // filtered set can end far earlier, and pages beyond it return 200 with no
 // media. Those resolve (and cache) so the caller can report an honest empty
-// page instead of degrading to the local fallback list.
+// page instead of erroring the whole section.
 const cachedTopMedia = defineCachedFunction(
   async (genre: string | null, perPage: number, page: number, sort: string[]): Promise<{ media: AniMedia[]; pageInfo: AniPageInfo }> => {
     const res = await fetchTopMedia(genre, perPage, page, sort)
@@ -176,19 +176,21 @@ const cachedUpcoming = defineCachedFunction(
   { maxAge: 60 * 30, name: 'anime-upcoming', getKey: (perPage: number, page: number) => `${perPage}:${page}` }
 )
 
-function logFallback(scope: string, err: any) {
-  console.error('[anime] %s fallback name=%s status=%s msg=%s', scope, err?.name, err?.status, err?.message)
+function logUpstreamError(scope: string, err: any) {
+  console.error('[anime] %s upstream-error name=%s status=%s msg=%s', scope, err?.name, err?.status, err?.message)
 }
 
-// Declarative "live AniList, else local fallback" policy: every repository read follows the
-// same shape — try the cached primary, and on any failure log the scope and serve fallback
-// data. Each call site just declares its primary and its fallback.
-async function withFallback<T>(scope: string, primary: () => Promise<T>, fallback: () => T): Promise<T> {
+// Declarative "live AniList or an honest error" policy: every section read follows the
+// same shape — try the cached primary, and on any failure log the scope and rethrow a
+// 502 so the route responds with a real error the client surfaces (error + refresh).
+// We no longer mask outages with sample data. Graceful-degradation reads (search →
+// [], episodes → synthetic) keep their own local try/catch and do NOT use this.
+async function fromUpstream<T>(scope: string, run: () => Promise<T>): Promise<T> {
   try {
-    return await primary()
+    return await run()
   } catch (err) {
-    logFallback(scope, err)
-    return fallback()
+    logUpstreamError(scope, err)
+    throw createError({ statusCode: 502, statusMessage: 'AniList is temporarily unavailable.' })
   }
 }
 
@@ -200,49 +202,27 @@ export async function getAnimeList(
   const g = genre && genre !== 'All' ? genre : null
   const sort = dir === 'asc' ? ['SCORE'] : ['SCORE_DESC']
   const safePage = clampListPage(page)
-  return withFallback<AnimeListResponse>(
-    `list genre=${genre ?? 'All'} page=${safePage}`,
-    async () => {
-      const { media, pageInfo } = await cachedTopMedia(g, PER_PAGE, safePage, sort)
-      return {
-        items: media.map(mapCard),
-        source: 'anilist',
-        ...clampPageInfo(pageInfo)
-      }
-    },
-    () => {
-      const all = g ? FALLBACK_MEDIA.filter(m => (m.genres || []).includes(g)) : FALLBACK_MEDIA
-      const sorted = [...all].sort((a, b) =>
-        dir === 'asc' ? (a.averageScore ?? 0) - (b.averageScore ?? 0) : (b.averageScore ?? 0) - (a.averageScore ?? 0)
-      )
-      const total = sorted.length
-      const lastPage = Math.max(1, Math.ceil(total / PER_PAGE))
-      const clamped = Math.min(Math.max(1, page), lastPage)
-      const start = (clamped - 1) * PER_PAGE
-      return {
-        items: sorted.slice(start, start + PER_PAGE).map(mapCard),
-        source: 'fallback',
-        page: clamped,
-        perPage: PER_PAGE,
-        total,
-        lastPage,
-        hasNextPage: clamped < lastPage
-      }
+  return fromUpstream(`list genre=${genre ?? 'All'} page=${safePage}`, async () => {
+    const { media, pageInfo } = await cachedTopMedia(g, PER_PAGE, safePage, sort)
+    return {
+      items: media.map(mapCard),
+      ...clampPageInfo(pageInfo)
     }
-  )
+  })
 }
 
 // Free-text title search for the header dropdown. Blank/short queries short-circuit
-// to []. AniList is the only source (the local fallback isn't a real search index),
-// so any failure or no-match also degrades to an empty result set.
+// to []. Failure/no-match also degrades to an empty result set rather than erroring:
+// error+refresh is the wrong UX for a typeahead, so this stays graceful (never throws).
 export async function searchAnime(query: string): Promise<AnimeSearchResponse> {
   const q = query.trim()
   if (q.length < SEARCH_MIN_CHARS) return { query: q, results: [] }
-  return withFallback<AnimeSearchResponse>(
-    `search q=${q}`,
-    async () => ({ query: q, results: (await cachedSearch(q)).map(mapCard) }),
-    () => ({ query: q, results: [] })
-  )
+  try {
+    return { query: q, results: (await cachedSearch(q)).map(mapCard) }
+  } catch (err) {
+    logUpstreamError(`search q=${q}`, err)
+    return { query: q, results: [] }
+  }
 }
 
 // Top N by AniList's live trending rank, for the home hero spotlight. Reuses the
@@ -251,36 +231,34 @@ export async function searchAnime(query: string): Promise<AnimeSearchResponse> {
 const TRENDING_COUNT = 10
 
 export async function getTrending(): Promise<AnimeTrendingResponse> {
-  return withFallback<AnimeTrendingResponse>(
-    'trending',
-    async () => {
-      const { media } = await cachedTopMedia(null, TRENDING_COUNT, 1, ['TRENDING_DESC'])
-      return { items: media.map(mapCard), source: 'anilist' }
-    },
-    () => ({ items: FALLBACK_MEDIA.slice(0, TRENDING_COUNT).map(mapCard), source: 'fallback' })
-  )
+  return fromUpstream('trending', async () => {
+    const { media } = await cachedTopMedia(null, TRENDING_COUNT, 1, ['TRENDING_DESC'])
+    return { items: media.map(mapCard) }
+  })
 }
 
 export async function getCompare(): Promise<AnimeCompareResponse> {
-  return withFallback<AnimeCompareResponse>(
-    'compare',
-    async () => {
-      const { media } = await cachedTopMedia(null, 8, 1, ['SCORE_DESC'])
-      return { rows: mapCompare(media), source: 'anilist' }
-    },
-    () => ({ rows: mapCompare(FALLBACK_MEDIA.slice(0, 8)), source: 'fallback' })
-  )
+  return fromUpstream('compare', async () => {
+    const { media } = await cachedTopMedia(null, 8, 1, ['SCORE_DESC'])
+    return { rows: mapCompare(media) }
+  })
 }
 
+// An unknown/deleted id makes AniList answer HTTP 404 (ofetch then throws with
+// statusCode 404); a 200-with-null Media surfaces as our own 'not found'. Map either
+// to a real 404 so the page shows its branded not-found view, and any other failure
+// (timeout, 5xx, rate-limit) to a retryable 502. No sample-anime substitute.
 export async function getAnimeDetail(id: number): Promise<AnimeDetailResponse> {
-  return withFallback<AnimeDetailResponse>(
-    `detail id=${id}`,
-    async () => ({ detail: mapDetail(await cachedDetail(id)), source: 'anilist' }),
-    () => {
-      const m = FALLBACK_MEDIA.find(x => x.id === id) || FALLBACK_MEDIA[0]
-      return { detail: m ? mapDetail(m) : null, source: 'fallback' }
-    }
-  )
+  try {
+    return { detail: mapDetail(await cachedDetail(id)) }
+  } catch (err: any) {
+    logUpstreamError(`detail id=${id}`, err)
+    const notFound = (err?.statusCode ?? err?.status ?? err?.response?.status) === 404 || err?.message === 'not found'
+    throw createError({
+      statusCode: notFound ? 404 : 502,
+      statusMessage: notFound ? 'Anime not found' : 'AniList is temporarily unavailable.'
+    })
+  }
 }
 
 // One page of episodes for an AniList id. Resolves idMal from the cached detail; if
@@ -288,7 +266,7 @@ export async function getAnimeDetail(id: number): Promise<AnimeDetailResponse> {
 // yields nothing (it returns [] for most single-episode titles — movies, one-shot
 // OVAs) or fails, we synthesize placeholder episodes from the AniList media so the
 // detail page still links into /watch; only if nothing can be synthesized do we
-// degrade to 'unavailable'. Synthesis happens in the fallback, outside cachedEpisodes,
+// degrade to 'unavailable'. Synthesis happens in the catch, outside cachedEpisodes,
 // so synthetic rows are never persisted under the Jikan cache name.
 export async function getAnimeEpisodes(id: number, page = 1): Promise<AnimeEpisodesResponse> {
   const unavailable = (): AnimeEpisodesResponse => ({ episodes: [], page, hasNextPage: false, source: 'unavailable' })
@@ -312,14 +290,13 @@ export async function getAnimeEpisodes(id: number, page = 1): Promise<AnimeEpiso
       : unavailable()
   }
 
-  return withFallback<AnimeEpisodesResponse>(
-    `episodes id=${id} mal=${idMal} page=${page}`,
-    async () => {
-      const { episodes, hasNextPage } = await cachedEpisodes(idMal, page)
-      return { episodes: episodes.map(mapEpisode), page, hasNextPage, source: 'jikan' }
-    },
-    synthetic
-  )
+  try {
+    const { episodes, hasNextPage } = await cachedEpisodes(idMal, page)
+    return { episodes: episodes.map(mapEpisode), page, hasNextPage, source: 'jikan' }
+  } catch (err) {
+    logUpstreamError(`episodes id=${id} mal=${idMal} page=${page}`, err)
+    return synthetic()
+  }
 }
 
 export async function getAnimeEpisodeDetail(
@@ -355,52 +332,37 @@ export async function getAnimeEpisodeDetail(
       message: null
     }
   } catch (error: any) {
-    logFallback(`episode-detail id=${id} mal=${idMal} episode=${episode}`, error)
+    logUpstreamError(`episode-detail id=${id} mal=${idMal} episode=${episode}`, error)
     return unavailable('Jikan has no additional information for this episode.')
   }
 }
 
-// Fallback for all three schedule reads below is an empty list, not synthesized
-// data: FALLBACK_MEDIA has zero RELEASING/NOT_YET_RELEASED entries, and inventing
-// fake air times would misrepresent real-world schedule state.
+// The three schedule reads below have no fallback: on failure they throw 502 so the
+// section shows error+refresh. Inventing fake air times would misrepresent real-world
+// schedule state, and an empty list would read as an honest "nothing airing".
 
 export async function getWeeklySchedule(): Promise<WeeklyScheduleResponse> {
   const now = Math.floor(Date.now() / 1000)
-  return withFallback<WeeklyScheduleResponse>(
-    'schedule-week',
-    async () => ({
-      entries: mapAiringSchedule(await cachedWeeklySchedule()).sort((a, b) => a.airingAt - b.airingAt),
-      windowStart: now,
-      windowEnd: now + SCHEDULE_FUTURE_WINDOW_S,
-      source: 'anilist'
-    }),
-    () => ({ entries: [], windowStart: now, windowEnd: now + SCHEDULE_FUTURE_WINDOW_S, source: 'fallback' })
-  )
+  return fromUpstream('schedule-week', async () => ({
+    entries: mapAiringSchedule(await cachedWeeklySchedule()).sort((a, b) => a.airingAt - b.airingAt),
+    windowStart: now,
+    windowEnd: now + SCHEDULE_FUTURE_WINDOW_S
+  }))
 }
 
 export async function getLatestEpisodes(): Promise<LatestEpisodesResponse> {
-  return withFallback<LatestEpisodesResponse>(
-    'latest-episodes',
-    async () => ({
-      entries: mapAiringSchedule(await cachedLatestEpisodes()).sort((a, b) => b.airingAt - a.airingAt),
-      source: 'anilist'
-    }),
-    () => ({ entries: [], source: 'fallback' })
-  )
+  return fromUpstream('latest-episodes', async () => ({
+    entries: mapAiringSchedule(await cachedLatestEpisodes()).sort((a, b) => b.airingAt - a.airingAt)
+  }))
 }
 
 export async function getUpcomingAnime(page = 1): Promise<AnimeListResponse> {
   const safePage = clampListPage(page)
-  return withFallback<AnimeListResponse>(
-    `upcoming page=${safePage}`,
-    async () => {
-      const { media, pageInfo } = await cachedUpcoming(PER_PAGE, safePage)
-      return {
-        items: media.map(mapCard),
-        source: 'anilist',
-        ...clampPageInfo(pageInfo)
-      }
-    },
-    () => ({ items: [], source: 'fallback', page: 1, perPage: PER_PAGE, total: 0, lastPage: 1, hasNextPage: false })
-  )
+  return fromUpstream(`upcoming page=${safePage}`, async () => {
+    const { media, pageInfo } = await cachedUpcoming(PER_PAGE, safePage)
+    return {
+      items: media.map(mapCard),
+      ...clampPageInfo(pageInfo)
+    }
+  })
 }

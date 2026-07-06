@@ -3,8 +3,6 @@
 // audience = meanScore/10, favourites = real favourite count. Anything the API
 // does not provide is dropped rather than invented.
 
-export type AnimeSource = 'anilist' | 'fallback'
-
 export interface AnimeSeason {
   id: number
   title: string
@@ -30,7 +28,7 @@ export interface AnimeCard {
   title: string
   native: string
   genre: string // primary genre (drives accent/badge)
-  genres: string[] // used by the fallback genre filter
+  genres: string[] // full genre list (AniList order)
   criticsStr: string // "94%"
   audienceStr: string // "9.0"
   favouritesStr: string // "69K"
@@ -53,7 +51,6 @@ export interface AnimeCard {
 // its 5000-entry depth cap), so the client never has to derive page bounds itself.
 export interface AnimeListResponse {
   items: AnimeCard[]
-  source: AnimeSource
   page: number
   perPage: number
   total: number
@@ -65,7 +62,6 @@ export interface AnimeListResponse {
 // trending rank, for the home hero spotlight. Rank = array index + 1.
 export interface AnimeTrendingResponse {
   items: AnimeCard[]
-  source: AnimeSource
 }
 
 // Response shape of GET /api/anime/search — the echoed query plus matching cards.
@@ -94,7 +90,6 @@ export interface CompareRow {
 
 export interface AnimeCompareResponse {
   rows: CompareRow[]
-  source: AnimeSource
 }
 
 export interface ScoreBucket {
@@ -298,7 +293,6 @@ export interface AnimeDetail {
 
 export interface AnimeDetailResponse {
   detail: AnimeDetail | null
-  source: AnimeSource
 }
 
 // Slim card for schedule/latest-episode lists — not AnimeCard. These lists carry
@@ -332,14 +326,12 @@ export interface WeeklyScheduleResponse {
   entries: AiringScheduleEntry[]
   windowStart: number // unix seconds, server "now" at fetch time
   windowEnd: number
-  source: AnimeSource
 }
 
 // Response shape of GET /api/anime/latest-episodes — episodes aired in the last
 // 48h, sorted airingAt descending (newest first).
 export interface LatestEpisodesResponse {
   entries: AiringScheduleEntry[]
-  source: AnimeSource
 }
 
 export type Verdict = 'Aligned' | 'Critics' | 'Fans'

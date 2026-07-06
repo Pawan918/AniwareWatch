@@ -25,11 +25,28 @@ function badge(e: AiringScheduleEntry) {
 
 <template>
   <ClientOnly>
-    <BaseEmptyState v-if="!store.loading && !store.entries.length" icon="lucide:calendar-x" size="md" class="py-[40px]">
-      This week's schedule is unavailable right now.
-    </BaseEmptyState>
+    <AsyncSection
+      :loading="store.loading"
+      :error="store.error"
+      :empty="!store.entries.length"
+      error-text="Couldn't load this week's schedule."
+      @retry="() => store.fetchWeek({ force: true }).catch(() => {})"
+    >
+      <template #loading>
+        <div class="flex gap-2 pb-1">
+          <BaseSkeleton v-for="n in 7" :key="n" tone="row2" rounded="none" class="h-8 w-[76px] flex-none rounded-full" />
+        </div>
+        <div class="mt-4 flex flex-col gap-2.5">
+          <BaseSkeleton v-for="n in 4" :key="n" tone="row" rounded="xl" class="h-[108px]" />
+        </div>
+      </template>
 
-    <template v-else>
+      <template #empty>
+        <BaseEmptyState icon="lucide:calendar-x" size="md" class="py-[40px]">
+          This week's schedule is unavailable right now.
+        </BaseEmptyState>
+      </template>
+
       <ScheduleDayTabs :days="store.days" :selected="activeDay?.key ?? ''" @select="selected = $event" />
 
       <div v-if="activeDay?.entries.length" class="mt-4 flex flex-col gap-2.5">
@@ -46,7 +63,7 @@ function badge(e: AiringScheduleEntry) {
       <BaseEmptyState v-else icon="lucide:calendar-x" size="sm" class="py-[32px]">
         No episodes on this day.
       </BaseEmptyState>
-    </template>
+    </AsyncSection>
 
     <template #fallback>
       <div class="flex gap-2 pb-1">

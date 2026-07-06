@@ -16,9 +16,27 @@ const activeKey = computed(() => {
   return ''
 })
 
-// Below 820px the inline nav is hidden; the hamburger opens this panel instead.
+// Below 820px the inline nav is hidden; the hamburger opens an off-canvas drawer.
+// The drawer is Teleported to <body> because the header's backdrop-filter creates a
+// containing block that would otherwise trap `position: fixed` inside the header.
 const menuOpen = ref(false)
 watch(() => route.path, () => { menuOpen.value = false })
+
+function closeOnEscape(e: KeyboardEvent) {
+  if (e.key === 'Escape') menuOpen.value = false
+}
+// Lock page scroll and wire Escape while the drawer is open (client-only).
+watch(menuOpen, (open) => {
+  if (!import.meta.client) return
+  document.body.style.overflow = open ? 'hidden' : ''
+  if (open) document.addEventListener('keydown', closeOnEscape)
+  else document.removeEventListener('keydown', closeOnEscape)
+})
+onBeforeUnmount(() => {
+  if (!import.meta.client) return
+  document.body.style.overflow = ''
+  document.removeEventListener('keydown', closeOnEscape)
+})
 </script>
 
 <template>
@@ -55,19 +73,60 @@ watch(() => route.path, () => { menuOpen.value = false })
       </div>
     </div>
 
-    <!-- Mobile nav panel (hamburger) -->
-    <nav
-      v-if="menuOpen"
-      class="mx-auto hidden max-w-[1180px] flex-col gap-1.5 px-4 pb-4 font-grotesk text-[13px] text-am-text2 max-[820px]:flex"
-    >
-      <NuxtLink
-        v-for="item in items"
-        :key="item.key"
-        :to="item.to"
-        class="flex items-center gap-2.5 rounded-xl bg-am-row px-4 py-3 transition-colors hover:bg-am-row2 hover:text-am-text"
-        :class="{ 'text-am-cyan': activeKey === item.key }"
-        @click="menuOpen = false"
-      ><Icon :name="item.icon" class="text-[15px]" />{{ item.label }}</NuxtLink>
-    </nav>
+    <!-- Mobile nav drawer (hamburger) — off-canvas, overlays the whole page. -->
+    <Teleport to="body">
+      <Transition name="amFade">
+        <div
+          v-if="menuOpen"
+          class="fixed inset-0 z-[60] bg-[oklch(0.1_0.02_285/0.6)] backdrop-blur-sm"
+          @click="menuOpen = false"
+        />
+      </Transition>
+      <Transition name="amDrawer">
+        <aside
+          v-if="menuOpen"
+          class="fixed right-0 top-0 z-[70] flex h-full w-[min(82vw,300px)] flex-col border-l border-am-line bg-am-surface font-grotesk shadow-[-16px_0_50px_-12px_oklch(0.02_0.02_285/0.7)]"
+        >
+          <div class="flex items-center justify-between border-b border-am-line px-4 py-4">
+            <span class="text-[17px] font-bold tracking-[-0.5px] text-am-text">ANI<span class="text-am-cyan">METER</span></span>
+            <button
+              type="button"
+              class="grid h-9 w-9 place-items-center rounded-lg border border-am-line2 text-am-text2 transition-colors hover:text-am-text"
+              aria-label="Close navigation menu"
+              @click="menuOpen = false"
+            ><Icon name="lucide:x" class="text-[18px]" /></button>
+          </div>
+          <nav class="flex flex-col gap-1.5 p-4 text-[13.5px] text-am-text2">
+            <NuxtLink
+              v-for="item in items"
+              :key="item.key"
+              :to="item.to"
+              class="flex items-center gap-2.5 rounded-xl bg-am-row px-4 py-3 transition-colors hover:bg-am-row2 hover:text-am-text"
+              :class="{ 'text-am-cyan': activeKey === item.key }"
+              @click="menuOpen = false"
+            ><Icon :name="item.icon" class="text-[15px]" />{{ item.label }}</NuxtLink>
+          </nav>
+        </aside>
+      </Transition>
+    </Teleport>
   </header>
 </template>
+
+<style scoped>
+.amFade-enter-active,
+.amFade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.amFade-enter-from,
+.amFade-leave-to {
+  opacity: 0;
+}
+.amDrawer-enter-active,
+.amDrawer-leave-active {
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.amDrawer-enter-from,
+.amDrawer-leave-to {
+  transform: translateX(100%);
+}
+</style>

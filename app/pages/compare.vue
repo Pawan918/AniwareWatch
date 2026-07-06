@@ -11,7 +11,7 @@ try {
   // The store keeps error state available for future UI without breaking the page.
 }
 
-const { rows, loading, isFallback } = storeToRefs(animeCompare)
+const { rows, loading, error } = storeToRefs(animeCompare)
 
 const tabs = [
   { label: 'Top 8', icon: 'lucide:trophy' },
@@ -42,8 +42,6 @@ useHead({ title: 'Ratings Comparison — Animeter' })
 
 <template>
   <div class="overflow-hidden rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
-    <FallbackNotice v-if="isFallback" />
-
     <!-- toolbar -->
     <div class="flex flex-wrap items-center gap-4 border-b border-am-line px-[26px] py-5">
       <div class="text-[19px] font-bold">Compare · <span class="text-am-cyan">Top anime</span></div>
@@ -78,14 +76,30 @@ useHead({ title: 'Ratings Comparison — Animeter' })
 
       <!-- rows -->
       <div class="px-[14px] pb-4 pt-2">
-        <div v-if="loading && !rows.length" class="px-3 py-[30px] font-smono text-[12px] text-am-text3">loading rankings…</div>
-        <NuxtLink
-          v-for="r in rows"
-          :key="r.id"
-          :to="`/anime/${r.id}`"
-          :class="GRID"
-          class="items-center rounded-xl px-3 py-[13px] text-inherit transition-colors hover:bg-[oklch(0.21_0.03_285)]"
+        <AsyncSection
+          :loading="loading"
+          :error="error"
+          :empty="!rows.length"
+          error-text="Couldn't load comparison rankings."
+          @retry="() => animeCompare.fetchCompare({ force: true }).catch(() => {})"
         >
+          <template #loading>
+            <div class="px-3 py-[30px] font-smono text-[12px] text-am-text3">loading rankings…</div>
+          </template>
+
+          <template #empty>
+            <BaseEmptyState icon="lucide:cloud-off" tone="muted" size="md" class="py-[40px]">
+              No rankings to show right now.
+            </BaseEmptyState>
+          </template>
+
+          <NuxtLink
+            v-for="r in rows"
+            :key="r.id"
+            :to="`/anime/${r.id}`"
+            :class="GRID"
+            class="items-center rounded-xl px-3 py-[13px] text-inherit transition-colors hover:bg-[oklch(0.21_0.03_285)]"
+          >
           <div class="flex min-w-0 items-center gap-3">
             <span class="w-[18px] flex-none font-smono text-[12px] text-am-muted">{{ r.rank }}</span>
             <span class="h-[9px] w-[9px] flex-none rounded-full" :style="{ background: r.accent }" />
@@ -117,6 +131,7 @@ useHead({ title: 'Ratings Comparison — Animeter' })
             <Icon :name="verdictIconByLabel[r.vlabel]" class="flex-none" />{{ r.vlabel }}
           </div>
         </NuxtLink>
+        </AsyncSection>
       </div>
     </div>
   </div>

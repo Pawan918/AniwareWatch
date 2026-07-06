@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import type { AiringScheduleEntry } from '#shared/anime'
 
 // Rich schedule row: 60x84 cover, title/native/genre stack, countdown badge and
@@ -11,12 +12,13 @@ withDefaults(defineProps<{
   badgeLabel?: string
   badgeTone?: 'cyan' | 'neutral'
   highlight?: boolean
+  to?: RouteLocationRaw // defaults to the anime detail page; Latest Episodes passes a /watch route
 }>(), { badgeTone: 'cyan', highlight: false })
 </script>
 
 <template>
   <NuxtLink
-    :to="`/anime/${entry.anime.id}`"
+    :to="to ?? `/anime/${entry.anime.id}`"
     class="group flex items-center gap-3.5 rounded-xl px-3.5 py-3 transition-all duration-200"
     :class="highlight
       ? 'border-l-2 border-am-cyan bg-[oklch(0.86_0.16_200/0.15)] shadow-glow-cyan'

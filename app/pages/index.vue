@@ -12,20 +12,17 @@ const trending = useAnimeTrendingStore()
 const schedule = useAnimeScheduleStore()
 const latestEpisodes = useAnimeLatestEpisodesStore()
 
-try {
-  // Independent stores each keep their own loading/error state, so one failing
-  // doesn't stop the others from rendering.
-  await Promise.all([
-    animeList.fetchList(),
-    trending.fetchTrending(),
-    schedule.fetchWeek(),
-    latestEpisodes.fetchLatest()
-  ])
-} catch {
-  // The stores expose their own error state; the page keeps rendering its empty state.
-}
+// Independent sections: allSettled so SSR awaits every fetch and a single failure
+// leaves the others fully rendered. Each store keeps its own loading/error, and each
+// section surfaces its own error+refresh via <AsyncSection> — never rejects here.
+await Promise.allSettled([
+  animeList.fetchList(),
+  trending.fetchTrending(),
+  schedule.fetchWeek(),
+  latestEpisodes.fetchLatest()
+])
 
-const { query, data, cards, loading, error, isFallback } = storeToRefs(animeList)
+const { query, data, cards, loading, error } = storeToRefs(animeList)
 const selected = computed(() => query.value.genre)
 const sortDir = computed(() => query.value.dir)
 const page = computed(() => query.value.page)
@@ -104,16 +101,29 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
         </span>
       </div>
 
-      <FallbackNotice v-if="isFallback" boxed />
+      <AsyncSection
+        :loading="loading"
+        :error="error"
+        :empty="!cards.length"
+        error-text="Couldn't load titles right now."
+        @retry="() => animeList.fetchList({ force: true }).catch(() => {})"
+      >
+        <template #loading>
+          <div class="grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1">
+            <div
+              v-for="n in 8"
+              :key="n"
+              class="aspect-[3/4] animate-amShimmer rounded-xl bg-[linear-gradient(100deg,oklch(0.22_0.03_288)_30%,oklch(0.27_0.04_288)_50%,oklch(0.22_0.03_288)_70%)] bg-[length:200%_100%]"
+            />
+          </div>
+        </template>
 
-      <div v-if="loading && !cards.length" class="grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1">
-        <div
-          v-for="n in 8"
-          :key="n"
-          class="aspect-[3/4] animate-amShimmer rounded-xl bg-[linear-gradient(100deg,oklch(0.22_0.03_288)_30%,oklch(0.27_0.04_288)_50%,oklch(0.22_0.03_288)_70%)] bg-[length:200%_100%]"
-        />
-      </div>
-      <template v-else-if="cards.length">
+        <template #empty>
+          <BaseEmptyState icon="lucide:search-x" tone="muted" size="md" class="py-[60px]">
+            No titles in <strong>{{ selected }}</strong> yet — try another genre.
+          </BaseEmptyState>
+        </template>
+
         <div class="grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1">
           <AnimeListCard v-for="card in cards" :key="card.id" :card="card" />
         </div>
@@ -125,17 +135,7 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
           :has-next-page="data?.hasNextPage"
           @change="onPageChange"
         />
-      </template>
-      <BaseEmptyState
-        v-else-if="!loading"
-        :icon="error ? 'lucide:cloud-off' : 'lucide:search-x'"
-        :tone="error ? 'amber' : 'muted'"
-        size="md"
-        class="py-[60px]"
-      >
-        <template v-if="error">Couldn't load titles right now.</template>
-        <template v-else>No titles in <strong>{{ selected }}</strong> yet — try another genre.</template>
-      </BaseEmptyState>
+      </AsyncSection>
     </section>
   </div>
 </template>

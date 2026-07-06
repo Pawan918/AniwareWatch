@@ -15,17 +15,16 @@ if (!Number.isFinite(id.value)) {
   throw animeNotFound(400)
 }
 
+// A genuine 404 (unknown id) becomes the branded not-found page; a 502 (AniList
+// down) is NOT fatal — we fall through and render an in-page error+refresh so a
+// transient outage keeps the header/layout instead of hard-failing the whole route.
 try {
   await animeDetail.fetchDetail(id.value)
 } catch (error: any) {
-  throw animeNotFound(error?.statusCode || error?.status || 404)
+  if ((error?.statusCode || error?.status) === 404) throw animeNotFound(404)
 }
 
-if (!animeDetail.detail) {
-  throw animeNotFound()
-}
-
-const { detail, isFallback } = storeToRefs(animeDetail)
+const { detail, error } = storeToRefs(animeDetail)
 const presentation = useAnimeDetailPresentation(detail)
 
 // Build the visible sections (order, visibility and props) from the declarative registry.
@@ -53,7 +52,8 @@ watch(id, async (nextId) => {
   try {
     await animeDetail.fetchDetail(nextId)
   } catch (error: any) {
-    showError(animeNotFound(error?.statusCode || error?.status || 404))
+    // Only a genuine 404 is fatal; a 502 leaves store.error set for the in-page state.
+    if ((error?.statusCode || error?.status) === 404) showError(animeNotFound(404))
   }
 })
 
@@ -65,13 +65,12 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
     v-if="detail"
     class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card"
   >
-    <FallbackNotice v-if="isFallback" class="overflow-hidden rounded-t-card" />
     <component
       v-if="heroSection"
       :is="heroSection.is"
       :id="heroSection.key"
       v-bind="heroSection.props"
-      :class="isFallback ? '' : 'block overflow-hidden rounded-t-card'"
+      class="block overflow-hidden rounded-t-card"
     />
 
     <AnimeDetailNav v-if="navItems.length" :items="navItems" />
@@ -81,5 +80,22 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
     <div v-for="section in bodySections" :key="section.key" :id="section.key" class="scroll-mt-[125px]">
       <component :is="section.is" v-bind="section.props" />
     </div>
+  </div>
+
+  <!-- Upstream (502) failure: keep the layout, offer a retry. A genuine 404 never
+       reaches here — it throws to the branded not-found page in setup. -->
+  <div v-else class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
+    <BaseEmptyState icon="lucide:cloud-off" tone="amber" title="Couldn't load this anime" size="md" class="py-[80px]">
+      {{ error || 'This title is temporarily unavailable.' }}
+      <template #actions>
+        <button
+          type="button"
+          class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-am-cyan px-4 py-2 font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan transition-transform hover:-translate-y-0.5"
+          @click="() => animeDetail.fetchDetail(id, { force: true }).catch(() => {})"
+        >
+          <Icon name="lucide:refresh-cw" />Refresh
+        </button>
+      </template>
+    </BaseEmptyState>
   </div>
 </template>

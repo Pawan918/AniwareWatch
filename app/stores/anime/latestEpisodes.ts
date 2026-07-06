@@ -10,8 +10,7 @@ export const useAnimeLatestEpisodesStore = defineStore('animeLatestEpisodes', {
     error: null as string | null
   }),
   getters: {
-    entries: state => state.response?.entries ?? [] as AiringScheduleEntry[],
-    isFallback: state => state.response?.source === 'fallback'
+    entries: state => state.response?.entries ?? [] as AiringScheduleEntry[]
   },
   actions: {
     async fetchLatest(options: { force?: boolean } = {}) {

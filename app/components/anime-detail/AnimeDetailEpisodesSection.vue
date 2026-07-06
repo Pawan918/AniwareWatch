@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { toRef } from 'vue'
 
 const props = defineProps<{ id: number; title: string }>()
 
@@ -11,19 +11,8 @@ function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-function slugify(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'anime'
-}
-
-const watchSlug = computed(() => `${props.id}-${slugify(props.title)}`)
-
 function episodeRoute(ep: { number: number }) {
-  return { path: `/watch/${watchSlug.value}`, query: { episode: ep.number } }
+  return watchRoute(props.id, props.title, ep.number)
 }
 
 </script>

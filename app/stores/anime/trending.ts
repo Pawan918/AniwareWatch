@@ -10,8 +10,7 @@ export const useAnimeTrendingStore = defineStore('animeTrending', {
     error: null as string | null
   }),
   getters: {
-    items: state => state.response?.items ?? [] as AnimeCard[],
-    isFallback: state => state.response?.source === 'fallback'
+    items: state => state.response?.items ?? [] as AnimeCard[]
   },
   actions: {
     async fetchTrending(options: { force?: boolean } = {}) {

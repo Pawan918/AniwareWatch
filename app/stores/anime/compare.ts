@@ -10,8 +10,7 @@ export const useAnimeCompareStore = defineStore('animeCompare', {
     error: null as string | null
   }),
   getters: {
-    rows: state => state.response?.rows ?? [] as CompareRow[],
-    isFallback: state => state.response?.source === 'fallback'
+    rows: state => state.response?.rows ?? [] as CompareRow[]
   },
   actions: {
     async fetchCompare(options: { force?: boolean } = {}) {

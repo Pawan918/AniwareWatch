@@ -20,8 +20,7 @@ export const useAnimeListStore = defineStore('animeList', {
   getters: {
     currentKey: state => listKey(state.query),
     data: state => state.cache[listKey(state.query)] ?? null,
-    cards: state => state.cache[listKey(state.query)]?.items ?? [] as AnimeCard[],
-    isFallback: state => state.cache[listKey(state.query)]?.source === 'fallback'
+    cards: state => state.cache[listKey(state.query)]?.items ?? [] as AnimeCard[]
   },
   actions: {
     async fetchList(params: FetchListParams = {}) {

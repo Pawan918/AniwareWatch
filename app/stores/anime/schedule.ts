@@ -26,7 +26,6 @@ export const useAnimeScheduleStore = defineStore('animeSchedule', {
   }),
   getters: {
     entries: state => state.response?.entries ?? [] as AiringScheduleEntry[],
-    isFallback: state => state.response?.source === 'fallback',
     // Buckets entries into the next 7 LOCAL calendar days (today first). Entries
     // past day 6 — the partial 8th date at the end of the server window — are
     // dropped. Timezone-dependent: only read from <ClientOnly>-guarded components.

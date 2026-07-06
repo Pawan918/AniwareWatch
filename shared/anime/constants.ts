@@ -24,7 +24,12 @@ export const SCORE_COLORS = {
   fans: 'oklch(0.88 0.19 135)'
 } as const
 
-// Genre accent colours (oklch). Genres outside this map fall back to the cover colour.
+// Genre accent colours (oklch). Keys MUST match AniList's exact genre strings
+// (e.g. 'Sci-Fi', 'Slice of Life', 'Mahou Shoujo') — the chip label is passed
+// straight to the list query as the `genre` filter. This is the single source of
+// truth for the chip row (GENRE_CHIPS) and the card genre badge (pickGenre);
+// genres outside this map fall back to the cover colour. Hues are spread around
+// the wheel so adjacent chips stay visually distinct.
 export const GENRE_ACCENTS: Record<string, string> = {
   Action: 'oklch(0.66 0.20 25)',
   'Sci-Fi': 'oklch(0.64 0.18 255)',
@@ -32,7 +37,18 @@ export const GENRE_ACCENTS: Record<string, string> = {
   Comedy: 'oklch(0.74 0.16 70)',
   Fantasy: 'oklch(0.63 0.17 155)',
   'Slice of Life': 'oklch(0.74 0.12 130)',
-  Horror: 'oklch(0.55 0.18 20)'
+  Horror: 'oklch(0.55 0.18 20)',
+  Adventure: 'oklch(0.70 0.16 48)',
+  Drama: 'oklch(0.62 0.16 304)',
+  Mystery: 'oklch(0.54 0.13 270)',
+  Supernatural: 'oklch(0.68 0.14 190)',
+  Psychological: 'oklch(0.57 0.16 287)',
+  Mecha: 'oklch(0.66 0.14 232)',
+  Sports: 'oklch(0.71 0.19 112)',
+  Music: 'oklch(0.80 0.16 90)',
+  Thriller: 'oklch(0.50 0.16 8)',
+  Ecchi: 'oklch(0.67 0.20 321)',
+  'Mahou Shoujo': 'oklch(0.77 0.15 338)'
 }
 
 // The genres we recognise (single source of truth).

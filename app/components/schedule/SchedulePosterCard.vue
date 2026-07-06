@@ -16,7 +16,7 @@ withDefaults(defineProps<{
   <!-- Width comes from the caller: carousels wrap in fixed-width snap items, grids
        let cells size it. -->
   <NuxtLink
-    :to="`/anime/${entry.anime.id}`"
+    :to="watchRoute(entry.anime.id, entry.anime.title, entry.episode)"
     class="group block transition-transform duration-200 hover:-translate-y-1"
   >
     <div

@@ -7,11 +7,9 @@ const schedule = useAnimeScheduleStore()
 const latest = useAnimeLatestEpisodesStore()
 const upcoming = useAnimeUpcomingStore()
 
-try {
-  await Promise.all([schedule.fetchWeek(), latest.fetchLatest(), upcoming.fetchUpcoming(1)])
-} catch {
-  // Each store keeps its own error/empty state; the page keeps rendering.
-}
+// allSettled so SSR awaits all three sections; each keeps its own loading/error and
+// surfaces its own error+refresh via <AsyncSection>, so one failing doesn't blank the rest.
+await Promise.allSettled([schedule.fetchWeek(), latest.fetchLatest(), upcoming.fetchUpcoming(1)])
 
 const navItems = [
   { key: 'week', label: 'This Week' },
@@ -52,7 +50,6 @@ useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
     <div id="week" class="scroll-mt-[125px]">
       <AnimeDetailSection>
         <BaseSectionHeader icon="lucide:calendar-clock" title="This Week" meta="next 7 days" />
-        <FallbackNotice v-if="schedule.isFallback" boxed />
         <ScheduleWeekSection />
       </AnimeDetailSection>
     </div>
@@ -60,7 +57,6 @@ useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
     <div id="latest" class="scroll-mt-[125px]">
       <AnimeDetailSection>
         <BaseSectionHeader icon="lucide:tv-minimal-play" title="Latest Episodes" meta="last 48h" />
-        <FallbackNotice v-if="latest.isFallback" boxed />
         <ScheduleLatestList :limit="24" />
       </AnimeDetailSection>
     </div>
@@ -68,14 +64,30 @@ useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
     <div id="upcoming" class="scroll-mt-[125px]">
       <AnimeDetailSection :divider="false">
         <BaseSectionHeader icon="lucide:sparkles" title="Upcoming Anime" meta="by popularity" />
-        <FallbackNotice v-if="upcoming.isFallback" boxed />
 
-        <div v-if="upcoming.items.length" class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
-          <AnimeListCard v-for="card in upcoming.items" :key="card.id" :card="card" />
-        </div>
-        <BaseEmptyState v-else icon="lucide:cloud-off" tone="muted" size="md" class="py-[40px]">
-          No upcoming anime to show right now.
-        </BaseEmptyState>
+        <AsyncSection
+          :loading="upcoming.loading"
+          :error="upcoming.error"
+          :empty="!upcoming.items.length"
+          error-text="Couldn't load upcoming anime."
+          @retry="() => upcoming.fetchUpcoming(upcoming.response?.page ?? 1, { force: true }).catch(() => {})"
+        >
+          <template #loading>
+            <div class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
+              <BaseSkeleton v-for="n in 12" :key="n" tone="row" rounded="xl" class="aspect-[3/4]" />
+            </div>
+          </template>
+
+          <template #empty>
+            <BaseEmptyState icon="lucide:cloud-off" tone="muted" size="md" class="py-[40px]">
+              No upcoming anime to show right now.
+            </BaseEmptyState>
+          </template>
+
+          <div class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
+            <AnimeListCard v-for="card in upcoming.items" :key="card.id" :card="card" />
+          </div>
+        </AsyncSection>
 
         <Pagination
           v-if="upcoming.response"

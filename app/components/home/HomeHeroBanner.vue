@@ -102,17 +102,18 @@ const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center 
             <p class="mt-2.5 line-clamp-2 max-w-[560px] text-[12.5px] leading-[1.55] text-[oklch(0.82_0.02_285)] max-[640px]:hidden">
               {{ current.synopsis }}
             </p>
-
-            <NuxtLink
-              :to="`/anime/${current.id}`"
-              class="mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-am-cyan px-4 py-2 font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan transition-transform hover:-translate-y-0.5"
-            >
-              <Icon name="lucide:info" />Details
-            </NuxtLink>
           </div>
         </div>
       </div>
     </Transition>
+
+    <!-- Stretched link: the whole banner opens the detail page. Sits below the
+         carousel controls (z-10) so the arrows/dots keep their own clicks. -->
+    <NuxtLink
+      :to="`/anime/${current.id}`"
+      class="absolute inset-0 z-[5]"
+      :aria-label="`View details for ${current.title}`"
+    />
 
     <button type="button" :class="[arrow, 'left-3']" aria-label="Previous" @click="goTo(active - 1)"><Icon name="lucide:chevron-left" /></button>
     <button type="button" :class="[arrow, 'right-3']" aria-label="Next" @click="goTo(active + 1)"><Icon name="lucide:chevron-right" /></button>
@@ -130,6 +131,21 @@ const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center 
         @click="goTo(i)"
       >{{ i + 1 }}</button>
     </div>
+  </div>
+
+  <div v-else class="grid h-[380px] place-items-center rounded-card bg-am-surface shadow-card max-[640px]:h-[300px]">
+    <BaseEmptyState icon="lucide:cloud-off" tone="amber" size="md">
+      Couldn't load trending anime.
+      <template #actions>
+        <button
+          type="button"
+          class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-am-cyan px-4 py-2 font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan transition-transform hover:-translate-y-0.5"
+          @click="() => store.fetchTrending({ force: true }).catch(() => {})"
+        >
+          <Icon name="lucide:refresh-cw" />Refresh
+        </button>
+      </template>
+    </BaseEmptyState>
   </div>
 </template>
 

@@ -12,8 +12,7 @@ export const useAnimeDetailStore = defineStore('animeDetail', {
   }),
   getters: {
     data: state => state.currentId == null ? null : state.cache[state.currentId] ?? null,
-    detail: state => state.currentId == null ? null : state.cache[state.currentId]?.detail ?? null as AnimeDetail | null,
-    isFallback: state => state.currentId != null && state.cache[state.currentId]?.source === 'fallback'
+    detail: state => state.currentId == null ? null : state.cache[state.currentId]?.detail ?? null as AnimeDetail | null
   },
   actions: {
     async fetchDetail(id: number, options: { force?: boolean } = {}) {
