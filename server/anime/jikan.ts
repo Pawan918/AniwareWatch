@@ -1,6 +1,6 @@
 // MyAnimeList episode data via the Jikan API. AniList carries no per-episode
 // ratings, so per-episode score/filler/recap come from here, joined by idMal.
-// Mirrors client.ts: module-local base URL + $fetch with a hard timeout.
+// Mirrors client.ts's aniList(): one shared fetch helper with base URL + hard timeout.
 const JIKAN = 'https://api.jikan.moe/v4'
 const TIMEOUT_MS = 8000
 
@@ -56,16 +56,20 @@ interface JikanForumPayload {
   data?: JikanForumTopic[]
 }
 
+function jikanFetch<T>(path: string, query?: Record<string, unknown>): Promise<T> {
+  return $fetch<T>(`${JIKAN}${path}`, {
+    query,
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  })
+}
+
 // One Jikan page (100 episodes). Caller decides caching/fallback.
 export async function fetchJikanEpisodes(
   idMal: number,
   page: number
 ): Promise<{ episodes: JikanEpisode[]; hasNextPage: boolean }> {
-  const res = await $fetch<JikanEpisodesPayload>(`${JIKAN}/anime/${idMal}/episodes`, {
-    query: { page },
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  })
+  const res = await jikanFetch<JikanEpisodesPayload>(`/anime/${idMal}/episodes`, { page })
   return { episodes: res?.data ?? [], hasNextPage: !!res?.pagination?.has_next_page }
 }
 
@@ -73,22 +77,12 @@ export async function fetchJikanEpisodeDetail(
   idMal: number,
   episode: number
 ): Promise<JikanEpisodeDetail> {
-  const res = await $fetch<JikanEpisodeDetailPayload>(
-    `${JIKAN}/anime/${idMal}/episodes/${episode}`,
-    {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    }
-  )
+  const res = await jikanFetch<JikanEpisodeDetailPayload>(`/anime/${idMal}/episodes/${episode}`)
   if (!res?.data) throw new Error('Jikan returned no episode detail')
   return res.data
 }
 
 export async function fetchJikanEpisodeForum(idMal: number): Promise<JikanForumTopic[]> {
-  const res = await $fetch<JikanForumPayload>(`${JIKAN}/anime/${idMal}/forum`, {
-    query: { filter: 'episode' },
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  })
+  const res = await jikanFetch<JikanForumPayload>(`/anime/${idMal}/forum`, { filter: 'episode' })
   return res?.data ?? []
 }

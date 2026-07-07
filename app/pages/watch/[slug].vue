@@ -56,7 +56,7 @@ useHead(() => ({
 
 <template>
   <!-- overflow-hidden clips the header stripe + theater strip to the card radius -->
-  <div class="overflow-hidden rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
+  <div class="page-shell overflow-hidden">
     <WatchHeader
       :title="watchData?.title || 'Watch'"
       :back-to="backToDetail"

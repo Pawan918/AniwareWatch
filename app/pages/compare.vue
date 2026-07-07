@@ -41,7 +41,7 @@ useHead({ title: 'Ratings Comparison — Animeter' })
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
+  <div class="page-shell overflow-hidden">
     <!-- toolbar -->
     <div class="flex flex-wrap items-center gap-4 border-b border-am-line px-[26px] py-5">
       <div class="text-[19px] font-bold">Compare · <span class="text-am-cyan">Top anime</span></div>

@@ -7,6 +7,8 @@ import { useAnimeScheduleStore } from '~/stores/anime/schedule'
 import { useAnimeTrendingStore } from '~/stores/anime/trending'
 
 const genres = [...GENRE_CHIPS]
+// Shared by the skeleton and the loaded grid so the two can never drift apart.
+const CARD_GRID = 'grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1'
 const animeList = useAnimeListStore()
 const trending = useAnimeTrendingStore()
 const schedule = useAnimeScheduleStore()
@@ -15,12 +17,21 @@ const latestEpisodes = useAnimeLatestEpisodesStore()
 // Independent sections: allSettled so SSR awaits every fetch and a single failure
 // leaves the others fully rendered. Each store keeps its own loading/error, and each
 // section surfaces its own error+refresh via <AsyncSection> — never rejects here.
+// Only what the server actually renders is awaited: browse grid, hero and the
+// Latest Episodes grid. The weekly schedule — the slowest fetch (up to 8 paginated
+// AniList calls on a cold cache) — only feeds the <ClientOnly> Airing Today aside,
+// so it's kicked off client-side without blocking first paint or bloating the
+// payload. The setup-scope call sets loading synchronously, so the aside hydrates
+// straight into its skeleton; the branch is compiled out of the server pass.
 await Promise.allSettled([
   animeList.fetchList(),
   trending.fetchTrending(),
-  schedule.fetchWeek(),
   latestEpisodes.fetchLatest()
 ])
+
+if (import.meta.client) {
+  schedule.fetchWeek().catch(() => {})
+}
 
 const { query, data, cards, loading, error } = storeToRefs(animeList)
 const selected = computed(() => query.value.genre)
@@ -109,7 +120,7 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
         @retry="() => animeList.fetchList({ force: true }).catch(() => {})"
       >
         <template #loading>
-          <div class="grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1">
+          <div :class="CARD_GRID">
             <div
               v-for="n in 8"
               :key="n"

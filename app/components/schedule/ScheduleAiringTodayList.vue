@@ -19,43 +19,35 @@ function badge(e: AiringScheduleEntry) {
 </script>
 
 <template>
-  <ClientOnly>
-    <AsyncSection
-      :loading="store.loading"
-      :error="store.error"
-      :empty="!items.length"
-      error-text="Couldn't load today's schedule."
-      @retry="() => store.fetchWeek({ force: true }).catch(() => {})"
-    >
-      <template #loading>
-        <div class="flex flex-col gap-2.5">
-          <BaseSkeleton v-for="n in 5" :key="n" tone="row" rounded="xl" class="h-[108px]" />
-        </div>
-      </template>
-
-      <template #empty>
-        <BaseEmptyState icon="lucide:calendar-x" size="sm" class="py-[24px]">
-          No episodes airing today.
-        </BaseEmptyState>
-      </template>
-
-      <div class="flex flex-col gap-2.5">
-        <ScheduleEpisodeRow
-          v-for="entry in items"
-          :key="entry.id"
-          :entry="entry"
-          :time-label="airTimeLabel(entry.airingAt)"
-          :badge-label="badge(entry).label"
-          :badge-tone="badge(entry).tone"
-          :highlight="entry.id === highlightId"
-        />
-      </div>
-    </AsyncSection>
-
-    <template #fallback>
+  <ClientAsyncSection
+    :loading="store.loading"
+    :error="store.error"
+    :empty="!items.length"
+    error-text="Couldn't load today's schedule."
+    @retry="() => store.fetchWeek({ force: true }).catch(() => {})"
+  >
+    <template #loading>
       <div class="flex flex-col gap-2.5">
         <BaseSkeleton v-for="n in 5" :key="n" tone="row" rounded="xl" class="h-[108px]" />
       </div>
     </template>
-  </ClientOnly>
+
+    <template #empty>
+      <BaseEmptyState icon="lucide:calendar-x" size="sm" class="py-[24px]">
+        No episodes airing today.
+      </BaseEmptyState>
+    </template>
+
+    <div class="flex flex-col gap-2.5">
+      <ScheduleEpisodeRow
+        v-for="entry in items"
+        :key="entry.id"
+        :entry="entry"
+        :time-label="airTimeLabel(entry.airingAt)"
+        :badge-label="badge(entry).label"
+        :badge-tone="badge(entry).tone"
+        :highlight="entry.id === highlightId"
+      />
+    </div>
+  </ClientAsyncSection>
 </template>

@@ -1,27 +1,14 @@
+import { computed } from 'vue'
 import { defineStore } from 'pinia'
-import type { AnimeCompareResponse, CompareRow } from '#shared/anime'
+import type { AnimeCompareResponse } from '#shared/anime'
 import { fetchAnimeCompare } from '~/services/anime/api'
-import { runAsyncState } from '~/utils/asyncState'
+import { useResourceState } from './resourceState'
 
-export const useAnimeCompareStore = defineStore('animeCompare', {
-  state: () => ({
-    response: null as AnimeCompareResponse | null,
-    loading: false,
-    error: null as string | null
-  }),
-  getters: {
-    rows: state => state.response?.rows ?? [] as CompareRow[]
-  },
-  actions: {
-    async fetchCompare(options: { force?: boolean } = {}) {
-      this.error = null
-      if (!options.force && this.response) return this.response
+export const useAnimeCompareStore = defineStore('animeCompare', () => {
+  const state = useResourceState<AnimeCompareResponse>('Could not load comparison rankings.')
 
-      return runAsyncState(this, 'Could not load comparison rankings.', async () => {
-        const response = await fetchAnimeCompare()
-        this.response = response
-        return response
-      })
-    }
-  }
+  const rows = computed(() => state.response.value?.rows ?? [])
+  const fetchCompare = (options: { force?: boolean } = {}) => state.load(fetchAnimeCompare, options)
+
+  return { ...state, rows, fetchCompare }
 })

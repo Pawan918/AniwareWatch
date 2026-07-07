@@ -36,14 +36,7 @@ function goHome() {
       {{ message }}
       <template #actions>
         <div class="mt-1 flex items-center gap-2">
-          <button
-            v-if="!isNotFound"
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-am-cyan px-4 py-2 font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan transition-transform hover:-translate-y-0.5"
-            @click="tryAgain"
-          >
-            <Icon name="lucide:refresh-cw" />Try again
-          </button>
+          <RefreshButton v-if="!isNotFound" @click="tryAgain">Try again</RefreshButton>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-lg border border-am-line2 bg-am-surface px-4 py-2 font-smono text-[12px] font-bold text-am-text2 transition-colors hover:text-am-text"

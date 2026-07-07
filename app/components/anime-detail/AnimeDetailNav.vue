@@ -46,13 +46,3 @@ const off = 'text-am-text2 hover:bg-am-tile hover:text-am-text'
     </div>
   </nav>
 </template>
-
-<style scoped>
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-</style>

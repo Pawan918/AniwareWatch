@@ -63,7 +63,7 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
 <template>
   <div
     v-if="detail"
-    class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card"
+    class="page-shell"
   >
     <component
       v-if="heroSection"
@@ -84,18 +84,12 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
 
   <!-- Upstream (502) failure: keep the layout, offer a retry. A genuine 404 never
        reaches here — it throws to the branded not-found page in setup. -->
-  <div v-else class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
-    <BaseEmptyState icon="lucide:cloud-off" tone="amber" title="Couldn't load this anime" size="md" class="py-[80px]">
-      {{ error || 'This title is temporarily unavailable.' }}
-      <template #actions>
-        <button
-          type="button"
-          class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-am-cyan px-4 py-2 font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan transition-transform hover:-translate-y-0.5"
-          @click="() => animeDetail.fetchDetail(id, { force: true }).catch(() => {})"
-        >
-          <Icon name="lucide:refresh-cw" />Refresh
-        </button>
-      </template>
-    </BaseEmptyState>
+  <div v-else class="page-shell">
+    <ErrorRetryState
+      title="Couldn't load this anime"
+      :message="error || 'This title is temporarily unavailable.'"
+      class="py-[80px]"
+      @retry="() => animeDetail.fetchDetail(id, { force: true }).catch(() => {})"
+    />
   </div>
 </template>

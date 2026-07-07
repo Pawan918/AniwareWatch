@@ -1,27 +1,14 @@
+import { computed } from 'vue'
 import { defineStore } from 'pinia'
-import type { AiringScheduleEntry, LatestEpisodesResponse } from '#shared/anime'
+import type { LatestEpisodesResponse } from '#shared/anime'
 import { fetchLatestEpisodes } from '~/services/anime/api'
-import { runAsyncState } from '~/utils/asyncState'
+import { useResourceState } from './resourceState'
 
-export const useAnimeLatestEpisodesStore = defineStore('animeLatestEpisodes', {
-  state: () => ({
-    response: null as LatestEpisodesResponse | null,
-    loading: false,
-    error: null as string | null
-  }),
-  getters: {
-    entries: state => state.response?.entries ?? [] as AiringScheduleEntry[]
-  },
-  actions: {
-    async fetchLatest(options: { force?: boolean } = {}) {
-      this.error = null
-      if (!options.force && this.response) return this.response
+export const useAnimeLatestEpisodesStore = defineStore('animeLatestEpisodes', () => {
+  const state = useResourceState<LatestEpisodesResponse>('Could not load the latest episodes.')
 
-      return runAsyncState(this, 'Could not load the latest episodes.', async () => {
-        const response = await fetchLatestEpisodes()
-        this.response = response
-        return response
-      })
-    }
-  }
+  const entries = computed(() => state.response.value?.entries ?? [])
+  const fetchLatest = (options: { force?: boolean } = {}) => state.load(fetchLatestEpisodes, options)
+
+  return { ...state, entries, fetchLatest }
 })

@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -75,5 +77,36 @@ export default {
       }
     }
   },
-  plugins: []
+  plugins: [
+    // Cross-cutting Neon Arcade recipes used by several components/pages — kept
+    // here (not as string constants) so Tailwind scanning and grep stay simple.
+    plugin(({ addUtilities, addComponents, theme }) => {
+      addUtilities({
+        '.no-scrollbar': {
+          'scrollbar-width': 'none',
+          '-ms-overflow-style': 'none',
+          '&::-webkit-scrollbar': { display: 'none' }
+        }
+      })
+      addComponents({
+        // Page-level card shell (index/compare/schedule/detail/watch wrappers):
+        // rounded-card bg-am-bg font-grotesk text-am-text shadow-card
+        '.page-shell': {
+          borderRadius: theme('borderRadius.card'),
+          backgroundColor: theme('colors.am.bg'),
+          fontFamily: [].concat(theme('fontFamily.grotesk')).join(', '),
+          color: theme('colors.am.text'),
+          boxShadow: theme('boxShadow.card')
+        },
+        // Glowing cyan active-row treatment (schedule rows, watch episode rail):
+        // border-l-2 border-am-cyan bg-[oklch(0.86_0.16_200/0.15)] shadow-glow-cyan
+        '.row-active-glow': {
+          borderLeftWidth: '2px',
+          borderLeftColor: theme('colors.am.cyan'),
+          backgroundColor: 'oklch(0.86 0.16 200/0.15)',
+          boxShadow: theme('boxShadow.glow-cyan')
+        }
+      })
+    })
+  ]
 }

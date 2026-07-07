@@ -49,12 +49,17 @@ const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center 
   >
     <Transition name="heroFade" mode="out-in">
       <div :key="current.id" class="absolute inset-0 bg-stripe-hero" :style="{ background: current.color || undefined }">
+        <!-- Slide #1 is the LCP image (active is 0 during SSR): preload + high
+             fetch priority get it discovered immediately; rotated-in slides must
+             not inject late preload links. -->
         <NuxtImg
           v-if="heroImage"
           :src="heroImage.src"
           :width="heroImage.width"
           :height="heroImage.height"
           :alt="current.title"
+          :preload="active === 0"
+          :fetchpriority="active === 0 ? 'high' : undefined"
           densities="1x"
           quality="90"
           fit="cover"
@@ -134,18 +139,10 @@ const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center 
   </div>
 
   <div v-else class="grid h-[380px] place-items-center rounded-card bg-am-surface shadow-card max-[640px]:h-[300px]">
-    <BaseEmptyState icon="lucide:cloud-off" tone="amber" size="md">
-      Couldn't load trending anime.
-      <template #actions>
-        <button
-          type="button"
-          class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-am-cyan px-4 py-2 font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan transition-transform hover:-translate-y-0.5"
-          @click="() => store.fetchTrending({ force: true }).catch(() => {})"
-        >
-          <Icon name="lucide:refresh-cw" />Refresh
-        </button>
-      </template>
-    </BaseEmptyState>
+    <ErrorRetryState
+      message="Couldn't load trending anime."
+      @retry="() => store.fetchTrending({ force: true }).catch(() => {})"
+    />
   </div>
 </template>
 

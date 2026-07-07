@@ -22,10 +22,7 @@ defineProps<{
         <h1 class="min-w-0 flex-1 truncate text-[26px] font-bold leading-tight tracking-[-0.5px] [text-shadow:0_2px_20px_oklch(0.15_0.03_288/0.7)] max-[640px]:text-[20px]">
           {{ title }}
         </h1>
-        <span
-          v-if="episodeNumber != null"
-          class="flex-none rounded-[7px] bg-am-cyan px-[7px] py-[3px] font-smono text-[12px] font-bold text-am-ink shadow-glow-cyan"
-        >EP {{ episodeNumber }}</span>
+        <CoverBadge v-if="episodeNumber != null" tone="cyan" class="flex-none">EP {{ episodeNumber }}</CoverBadge>
       </div>
     </div>
   </div>

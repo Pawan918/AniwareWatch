@@ -21,26 +21,19 @@ withDefaults(defineProps<{
     :to="to ?? `/anime/${entry.anime.id}`"
     class="group flex items-center gap-3.5 rounded-xl px-3.5 py-3 transition-all duration-200"
     :class="highlight
-      ? 'border-l-2 border-am-cyan bg-[oklch(0.86_0.16_200/0.15)] shadow-glow-cyan'
+      ? 'row-active-glow'
       : 'bg-am-row hover:bg-am-row2'"
   >
-    <div
-      class="relative h-[84px] w-[60px] flex-none overflow-hidden rounded-lg bg-stripe-cover shadow-inset-cover"
-      :style="{ background: entry.anime.color || undefined }"
-    >
-      <NuxtImg
-        v-if="entry.anime.cover"
-        :src="entry.anime.cover"
-        :alt="entry.anime.title"
-        loading="lazy"
-        width="120"
-        height="168"
-        quality="90"
-        densities="1x"
-        fit="cover"
-        class="block h-full w-full object-cover"
-      />
-    </div>
+    <AnimeCover
+      :src="entry.anime.cover"
+      :alt="entry.anime.title"
+      :color="entry.anime.color"
+      width="120"
+      height="168"
+      quality="90"
+      densities="1x"
+      class="h-[84px] w-[60px] flex-none overflow-hidden rounded-lg bg-stripe-cover shadow-inset-cover"
+    />
 
     <div class="min-w-0 flex-1">
       <div class="truncate text-[13.5px] font-bold leading-[1.3]">{{ entry.anime.title }}</div>
@@ -55,9 +48,15 @@ withDefaults(defineProps<{
     </div>
 
     <div class="flex flex-none flex-col items-end gap-1.5">
-      <BaseBadge v-if="badgeLabel" :tone="badgeTone" icon="lucide:clock">{{ badgeLabel }}</BaseBadge>
+      <!-- The badge is clock-derived only (countdown / "aired Xh ago"), so it SSRs
+           with the client text winning on drift; the time string is viewer-timezone
+           dependent, so it only renders client-side. -->
+      <BaseBadge v-if="badgeLabel" :tone="badgeTone" icon="lucide:clock"><span data-allow-mismatch="text">{{ badgeLabel }}</span></BaseBadge>
       <span class="inline-flex items-center gap-1.5 font-smono text-[11px] text-am-text2">
-        {{ timeLabel }}
+        <ClientOnly>
+          {{ timeLabel }}
+          <template #fallback>&nbsp;</template>
+        </ClientOnly>
         <Icon name="lucide:play" class="text-[13px] text-am-cyan opacity-0 transition-opacity group-hover:opacity-100" />
       </span>
     </div>

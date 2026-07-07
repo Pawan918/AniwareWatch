@@ -108,7 +108,7 @@ watch([() => props.selectedNumber, selectedRangeStart], () => nextTick(scrollAct
             :data-active="episode.number === selectedNumber || undefined"
             class="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200"
             :class="episode.number === selectedNumber
-              ? 'border-l-2 border-am-cyan bg-[oklch(0.86_0.16_200/0.15)] text-am-text shadow-glow-cyan'
+              ? 'row-active-glow text-am-text'
               : 'bg-am-row text-am-text2 hover:bg-am-row2 hover:text-am-text'"
           >
             <span

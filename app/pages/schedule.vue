@@ -17,6 +17,9 @@ const navItems = [
   { key: 'upcoming', label: 'Upcoming' }
 ]
 
+// Shared by the upcoming skeleton and the loaded grid so the two can never drift apart.
+const CARD_GRID = 'grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1'
+
 // Local date — depends on the viewer's timezone, so it only renders client-side.
 const todayLabel = computed(() =>
   new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -37,7 +40,7 @@ useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
 </script>
 
 <template>
-  <div class="rounded-card bg-am-bg font-grotesk text-am-text shadow-card">
+  <div class="page-shell">
     <div class="flex flex-wrap items-center gap-4 border-b border-am-line px-[26px] py-5">
       <div class="text-[19px] font-bold">
         Schedule <span class="text-am-cyan">· <ClientOnly>{{ todayLabel }}</ClientOnly></span>
@@ -73,7 +76,7 @@ useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
           @retry="() => upcoming.fetchUpcoming(upcoming.response?.page ?? 1, { force: true }).catch(() => {})"
         >
           <template #loading>
-            <div class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
+            <div :class="CARD_GRID">
               <BaseSkeleton v-for="n in 12" :key="n" tone="row" rounded="xl" class="aspect-[3/4]" />
             </div>
           </template>
@@ -84,7 +87,7 @@ useHead({ title: 'Animeter — schedule, latest episodes & upcoming anime' })
             </BaseEmptyState>
           </template>
 
-          <div class="grid grid-cols-3 gap-[18px] max-[860px]:grid-cols-2 max-[540px]:grid-cols-1">
+          <div :class="CARD_GRID">
             <AnimeListCard v-for="card in upcoming.items" :key="card.id" :card="card" />
           </div>
         </AsyncSection>

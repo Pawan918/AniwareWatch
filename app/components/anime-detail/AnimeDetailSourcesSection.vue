@@ -50,38 +50,18 @@ function sourceCounts(source: SourceLink): string {
     </BaseSectionHeader>
 
     <div v-if="sourceLinks.length" class="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
-      <BaseCard
+      <MediaLinkCard
         v-for="source in sourceLinks"
         :key="`${source.type}-${source.id}-${source.title}`"
-        as="a"
-        :href="source.url || undefined"
-        target="_blank"
-        rel="noreferrer"
-        hover
-        class="group flex min-h-[132px] overflow-hidden"
-      >
-        <div class="relative h-[132px] w-[88px] flex-none bg-stripe-cover" :style="{ background: source.color || undefined }">
-          <NuxtImg v-if="source.cover" :src="source.cover" :alt="source.title" loading="lazy" width="176" height="264" fit="cover" class="h-full w-full object-cover" />
-          <span v-else class="absolute inset-0 flex items-center justify-center font-smono text-[10px] text-am-text3">No cover</span>
-        </div>
-
-        <div class="min-w-0 flex-1 px-3 py-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <h3 class="line-clamp-2 text-[14px] font-bold leading-[1.2] text-am-text">{{ source.title }}</h3>
-            <span v-if="source.metarank != null" class="flex-none rounded-[6px] bg-am-green px-1.5 py-0.5 font-smono text-[10px] font-bold text-am-ink">{{ source.metarank }}</span>
-          </div>
-
-          <div class="mt-2 flex flex-wrap gap-1.5 font-smono text-[10px] leading-none text-am-text3">
-            <BaseChip>{{ source.relation }}</BaseChip>
-            <BaseChip>{{ source.format ?? source.type }}</BaseChip>
-            <BaseChip>{{ source.statusLabel }}</BaseChip>
-          </div>
-
-          <div v-if="sourceCounts(source)" class="mt-2 flex items-center gap-1.5 font-smono text-[11px] text-am-cyan">
-            <Icon name="lucide:book-open" class="text-[12px]" />{{ sourceCounts(source) }}
-          </div>
-        </div>
-      </BaseCard>
+        :href="source.url"
+        :title="source.title"
+        :cover="source.cover"
+        :color="source.color"
+        :metarank="source.metarank"
+        :chips="[source.relation, source.format ?? source.type, source.statusLabel]"
+        meta-icon="lucide:book-open"
+        :meta-text="sourceCounts(source)"
+      />
     </div>
 
     <div v-if="staff.length" :class="sourceLinks.length ? 'mt-5' : ''">

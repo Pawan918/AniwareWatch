@@ -1,27 +1,16 @@
+import { computed } from 'vue'
 import { defineStore } from 'pinia'
-import type { AnimeCard, AnimeListResponse } from '#shared/anime'
+import type { AnimeListResponse } from '#shared/anime'
 import { fetchUpcomingAnime } from '~/services/anime/api'
-import { runAsyncState } from '~/utils/asyncState'
+import { useResourceState } from './resourceState'
 
-export const useAnimeUpcomingStore = defineStore('animeUpcoming', {
-  state: () => ({
-    response: null as AnimeListResponse | null,
-    loading: false,
-    error: null as string | null
-  }),
-  getters: {
-    items: state => state.response?.items ?? [] as AnimeCard[]
-  },
-  actions: {
-    async fetchUpcoming(page = 1, options: { force?: boolean } = {}) {
-      this.error = null
-      if (!options.force && this.response?.page === page) return this.response
+export const useAnimeUpcomingStore = defineStore('animeUpcoming', () => {
+  const state = useResourceState<AnimeListResponse>('Could not load upcoming anime.')
 
-      return runAsyncState(this, 'Could not load upcoming anime.', async () => {
-        const response = await fetchUpcomingAnime(page)
-        this.response = response
-        return response
-      })
-    }
-  }
+  const items = computed(() => state.response.value?.items ?? [])
+  // The cached response only counts when it's the requested page.
+  const fetchUpcoming = (page = 1, options: { force?: boolean } = {}) =>
+    state.load(() => fetchUpcomingAnime(page), { ...options, isFresh: cached => cached.page === page })
+
+  return { ...state, items, fetchUpcoming }
 })

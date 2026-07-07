@@ -125,17 +125,14 @@ onBeforeUnmount(() => {
             class="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-am-row2"
             @click="go(card)"
           >
-            <div class="h-[52px] w-[38px] flex-none overflow-hidden rounded-md bg-am-tile">
-              <NuxtImg
-                v-if="card.cover"
-                :src="card.cover"
-                :alt="card.title"
-                width="38"
-                height="52"
-                fit="cover"
-                class="h-full w-full object-cover"
-              />
-            </div>
+            <AnimeCover
+              :src="card.cover"
+              :alt="card.title"
+              width="38"
+              height="52"
+              loading="eager"
+              class="h-[52px] w-[38px] flex-none overflow-hidden rounded-md bg-am-tile"
+            />
             <div class="min-w-0 flex-1">
               <div class="truncate text-[13px] font-semibold text-am-text">{{ card.title }}</div>
               <div class="mt-0.5 truncate font-smono text-[10px] text-am-text3">{{ card.meta }}</div>
