@@ -46,7 +46,7 @@ function episodeRoute(ep: { number: number }) {
           <div class="w-9 flex-none text-center font-smono text-[12px] text-am-text3">{{ pad(ep.number) }}</div>
 
           <div class="min-w-0 flex-1">
-            <div class="truncate text-[13px] font-bold leading-[1.3]">{{ ep.title }}</div>
+            <div class="truncate text-[13px] font-bold leading-[1.3]" :title="ep.title">{{ ep.title }}</div>
             <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span v-if="ep.airedStr" class="font-smono text-[10px] text-am-text3">{{ ep.airedStr }}</span>
               <BaseBadge v-if="ep.topRated" tone="green" icon="lucide:award">Top rated</BaseBadge>

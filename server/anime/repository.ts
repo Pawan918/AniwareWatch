@@ -10,7 +10,7 @@ import type {
   SortDir,
   WeeklyScheduleResponse
 } from '#shared/anime'
-import { ANILIST_MAX_RESULTS } from '#shared/anime'
+import { ANILIST_MAX_RESULTS, genresKey } from '#shared/anime'
 import { fetchAiringSchedules, fetchAnimeMediaDetail, fetchAnimeSearch, fetchTopMedia, fetchUpcomingMedia } from './client'
 import {
   fetchJikanEpisodeDetail,
@@ -60,21 +60,24 @@ const SCHEDULE_PER_PAGE = 50
 // these throw (and the caller turns that into a 502), so a transient outage is
 // never written into the cache.
 //
-// Exception — an empty page PAST the first is a real answer, not a failure:
+// Exceptions — an empty page PAST the first is a real answer, not a failure:
 // AniList advertises total=5000/lastPage=416 for filtered queries but the
 // filtered set can end far earlier, and pages beyond it return 200 with no
-// media. Those resolve (and cache) so the caller can report an honest empty
-// page instead of erroring the whole section.
+// media. Likewise an empty FIRST page of a genre-filtered query is a real
+// answer (a combo like Ecchi+Mecha+Sports can match nothing). Both resolve
+// (and cache) so the caller can report an honest empty page instead of
+// erroring the whole section. Only an empty unfiltered first page — the top
+// list can never legitimately be empty — still throws.
 const cachedTopMedia = defineCachedFunction(
-  async (genre: string | null, perPage: number, page: number, sort: string[]): Promise<{ media: AniMedia[]; pageInfo: AniPageInfo }> => {
-    const res = await fetchTopMedia(genre, perPage, page, sort)
-    if (!res.media.length && (page === 1 || !res.pageInfo)) throw new Error('AniList returned no media')
+  async (genres: string[], perPage: number, page: number, sort: string[]): Promise<{ media: AniMedia[]; pageInfo: AniPageInfo }> => {
+    const res = await fetchTopMedia(genres, perPage, page, sort)
+    if (!res.media.length && ((page === 1 && !genres.length) || !res.pageInfo)) throw new Error('AniList returned no media')
     return res
   },
   {
     maxAge: 60 * 30,
     name: 'anime-list',
-    getKey: (genre, perPage, page, sort) => `${genre ?? 'All'}:${perPage}:${page}:${(sort || []).join(',')}`
+    getKey: (genres, perPage, page, sort) => `${genresKey(genres)}:${perPage}:${page}:${(sort || []).join(',')}`
   }
 )
 
@@ -195,15 +198,14 @@ async function fromUpstream<T>(scope: string, run: () => Promise<T>): Promise<T>
 }
 
 export async function getAnimeList(
-  genre?: string,
+  genres: string[] = [],
   page = 1,
   dir: SortDir = 'desc'
 ): Promise<AnimeListResponse> {
-  const g = genre && genre !== 'All' ? genre : null
   const sort = dir === 'asc' ? ['SCORE'] : ['SCORE_DESC']
   const safePage = clampListPage(page)
-  return fromUpstream(`list genre=${genre ?? 'All'} page=${safePage}`, async () => {
-    const { media, pageInfo } = await cachedTopMedia(g, PER_PAGE, safePage, sort)
+  return fromUpstream(`list genres=${genresKey(genres)} page=${safePage}`, async () => {
+    const { media, pageInfo } = await cachedTopMedia(genres, PER_PAGE, safePage, sort)
     return {
       items: media.map(mapCard),
       ...clampPageInfo(pageInfo)
@@ -232,14 +234,14 @@ const TRENDING_COUNT = 10
 
 export async function getTrending(): Promise<AnimeTrendingResponse> {
   return fromUpstream('trending', async () => {
-    const { media } = await cachedTopMedia(null, TRENDING_COUNT, 1, ['TRENDING_DESC'])
+    const { media } = await cachedTopMedia([], TRENDING_COUNT, 1, ['TRENDING_DESC'])
     return { items: media.map(mapCard) }
   })
 }
 
 export async function getCompare(): Promise<AnimeCompareResponse> {
   return fromUpstream('compare', async () => {
-    const { media } = await cachedTopMedia(null, 8, 1, ['SCORE_DESC'])
+    const { media } = await cachedTopMedia([], 8, 1, ['SCORE_DESC'])
     return { rows: mapCompare(media) }
   })
 }

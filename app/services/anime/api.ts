@@ -11,7 +11,12 @@ import type {
 import { normalizeListQuery } from '#shared/anime'
 
 export function fetchAnimeList(query: AnimeListQuery = {}) {
-  return $fetch<AnimeListResponse>('/api/anime/list', { query: normalizeListQuery(query) })
+  const { genres, page, dir } = normalizeListQuery(query)
+  // Genres travel as one comma-joined param (?genres=Action,Romance) rather than
+  // repeated array params; the server-side normalizeListQuery splits it back.
+  return $fetch<AnimeListResponse>('/api/anime/list', {
+    query: { ...(genres.length ? { genres: genres.join(',') } : {}), page, dir }
+  })
 }
 
 export function fetchAnimeSearch(q: string) {

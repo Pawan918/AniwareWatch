@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
               class="h-[52px] w-[38px] flex-none overflow-hidden rounded-md bg-am-tile"
             />
             <div class="min-w-0 flex-1">
-              <div class="truncate text-[13px] font-semibold text-am-text">{{ card.title }}</div>
+              <div class="truncate text-[13px] font-semibold text-am-text" :title="card.title">{{ card.title }}</div>
               <div class="mt-0.5 truncate font-smono text-[10px] text-am-text3">{{ card.meta }}</div>
             </div>
             <span

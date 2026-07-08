@@ -15,10 +15,10 @@ const CARD_FIELDS = `
   externalLinks { site url type icon color }
 `
 
-const LIST_QUERY = `query ($genre: String, $page: Int, $perPage: Int, $sort: [MediaSort]) {
+const LIST_QUERY = `query ($genres: [String], $page: Int, $perPage: Int, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total currentPage lastPage hasNextPage perPage }
-    media(type: ANIME, format: TV, sort: $sort, genre: $genre, isAdult: false, averageScore_greater: 1) {
+    media(type: ANIME, format: TV, sort: $sort, genre_in: $genres, isAdult: false, averageScore_greater: 1) {
       ${CARD_FIELDS}
     }
   }
@@ -129,13 +129,13 @@ async function aniList<T>(query: string, variables: Record<string, unknown>): Pr
 }
 
 export async function fetchTopMedia(
-  genre: string | null,
+  genres: string[],
   perPage: number,
   page = 1,
   sort: string[] = ['SCORE_DESC']
 ): Promise<{ media: AniMedia[]; pageInfo: AniPageInfo }> {
   const data = await aniList<{ Page: { media: AniMedia[]; pageInfo: AniPageInfo } }>(LIST_QUERY, {
-    genre: genre && genre !== 'All' ? genre : null,
+    genres: genres.length ? genres : null,
     perPage,
     page,
     sort

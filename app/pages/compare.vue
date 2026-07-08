@@ -104,7 +104,7 @@ useHead({ title: 'Ratings Comparison — Animeter' })
             <span class="w-[18px] flex-none font-smono text-[12px] text-am-muted">{{ r.rank }}</span>
             <span class="h-[9px] w-[9px] flex-none rounded-full" :style="{ background: r.accent }" />
             <div class="min-w-0">
-              <div class="truncate text-[13.5px] font-bold leading-[1.2]">{{ r.title }}</div>
+              <div class="truncate text-[13.5px] font-bold leading-[1.2]" :title="r.title">{{ r.title }}</div>
               <div class="mt-px text-[10.5px] text-am-text3">{{ r.genre }}</div>
             </div>
           </div>

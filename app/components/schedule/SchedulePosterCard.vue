@@ -40,7 +40,7 @@ withDefaults(defineProps<{
       </div>
     </AnimeCover>
 
-    <div class="mt-2 truncate text-[13px] font-bold leading-[1.25]">{{ entry.anime.title }}</div>
-    <div class="truncate font-jp text-[10px] text-am-text3">{{ entry.anime.native }}</div>
+    <div class="mt-2 truncate text-[13px] font-bold leading-[1.25]" :title="entry.anime.title">{{ entry.anime.title }}</div>
+    <div class="truncate font-jp text-[10px] text-am-text3" :title="entry.anime.native">{{ entry.anime.native }}</div>
   </NuxtLink>
 </template>

@@ -87,10 +87,10 @@ function sourceCounts(source: SourceLink): string {
           />
           <div v-else class="h-[34px] w-[34px] flex-none rounded-full bg-am-tile2" />
           <div class="min-w-0 flex-1">
-            <div class="truncate text-[12.5px] font-bold text-am-text">
+            <div class="truncate text-[12.5px] font-bold text-am-text" :title="credit.native ? `${credit.name} ${credit.native}` : credit.name">
               {{ credit.name }}<span v-if="credit.native" class="ml-1.5 font-jp text-[10px] font-normal text-am-text3">{{ credit.native }}</span>
             </div>
-            <div class="truncate font-smono text-[10px] uppercase text-am-text3">{{ credit.role }}</div>
+            <div class="truncate font-smono text-[10px] uppercase text-am-text3" :title="credit.role">{{ credit.role }}</div>
           </div>
           <Icon v-if="credit.url" name="lucide:external-link" class="flex-none text-[11px] text-am-text3" />
         </a>

@@ -6,25 +6,40 @@ import type { WatchLanguage } from './types'
 export type SortDir = 'desc' | 'asc'
 
 export interface AnimeListQuery {
-  genre?: string
+  // Accepts an array (store state) or a comma-joined string (URL query param).
+  genres?: string[] | string
   page?: number
   dir?: SortDir
 }
 
 // Single source of truth for list-query defaults + normalisation, shared by the client
 // store, the API service, and the server route handler so the three can never drift.
-export const LIST_QUERY_DEFAULTS = { genre: 'All', page: 1, dir: 'desc' as SortDir }
+export const LIST_QUERY_DEFAULTS = { genres: [] as string[], page: 1, dir: 'desc' as SortDir }
 
 export interface NormalizedListQuery {
-  genre: string
+  genres: string[]
   page: number
   dir: SortDir
+}
+
+// Sorted + deduped so equivalent selections always normalise to the same value —
+// cache keys ('Action,Romance' === 'Romance,Action') and wire params stay stable.
+function normalizeGenres(genres: string[] | string | undefined): string[] {
+  const raw = Array.isArray(genres) ? genres : (genres ?? '').split(',')
+  const clean = raw.map(g => g.trim()).filter(g => g && g !== 'All')
+  return [...new Set(clean)].sort()
+}
+
+// Deterministic string form of a genre selection, used for cache keys and the
+// ?genres= query param. Empty selection means "no filter", rendered as 'All'.
+export function genresKey(genres: string[]): string {
+  return genres.length ? genres.join(',') : 'All'
 }
 
 export function normalizeListQuery(query: AnimeListQuery = {}): NormalizedListQuery {
   const page = Number.parseInt(String(query.page ?? ''), 10)
   return {
-    genre: query.genre || LIST_QUERY_DEFAULTS.genre,
+    genres: normalizeGenres(query.genres),
     page: Number.isFinite(page) && page > 0 ? page : LIST_QUERY_DEFAULTS.page,
     dir: query.dir === 'asc' ? 'asc' : 'desc'
   }

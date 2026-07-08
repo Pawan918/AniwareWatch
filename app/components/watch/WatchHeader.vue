@@ -19,7 +19,7 @@ defineProps<{
         <Icon name="lucide:arrow-left" class="text-[11px]" />BACK TO DETAILS
       </NuxtLink>
       <div class="flex items-center gap-3">
-        <h1 class="min-w-0 flex-1 truncate text-[26px] font-bold leading-tight tracking-[-0.5px] [text-shadow:0_2px_20px_oklch(0.15_0.03_288/0.7)] max-[640px]:text-[20px]">
+        <h1 class="min-w-0 flex-1 truncate text-[26px] font-bold leading-tight tracking-[-0.5px] [text-shadow:0_2px_20px_oklch(0.15_0.03_288/0.7)] max-[640px]:text-[20px]" :title="title">
           {{ title }}
         </h1>
         <CoverBadge v-if="episodeNumber != null" tone="cyan" class="flex-none">EP {{ episodeNumber }}</CoverBadge>

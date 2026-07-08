@@ -26,8 +26,8 @@ export const SCORE_COLORS = {
 
 // Genre accent colours (oklch). Keys MUST match AniList's exact genre strings
 // (e.g. 'Sci-Fi', 'Slice of Life', 'Mahou Shoujo') — the chip label is passed
-// straight to the list query as the `genre` filter. This is the single source of
-// truth for the chip row (GENRE_CHIPS) and the card genre badge (pickGenre);
+// straight to the list query as the `genres` filter. This is the single source of
+// truth for the genre popup (KNOWN_GENRES) and the card genre badge (pickGenre);
 // genres outside this map fall back to the cover colour. Hues are spread around
 // the wheel so adjacent chips stay visually distinct.
 export const GENRE_ACCENTS: Record<string, string> = {
@@ -53,7 +53,6 @@ export const GENRE_ACCENTS: Record<string, string> = {
 
 // The genres we recognise (single source of truth).
 export const KNOWN_GENRES = Object.keys(GENRE_ACCENTS)
-export const GENRE_CHIPS = ['All', ...KNOWN_GENRES] as const
 
 // Shared cutoff so the server `topRated` flag and the client score colour agree.
 export const EPISODE_TOP_RATED_MIN = 4.3

@@ -36,8 +36,8 @@ function openUrl(url: string | null) {
           <div class="min-w-0 flex-1">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <h3 class="truncate text-[14px] font-bold leading-[1.2] text-am-text">{{ member.name }}</h3>
-                <div v-if="member.native" class="mt-1 truncate font-jp text-[10px] text-am-text3">{{ member.native }}
+                <h3 class="truncate text-[14px] font-bold leading-[1.2] text-am-text" :title="member.name">{{ member.name }}</h3>
+                <div v-if="member.native" class="mt-1 truncate font-jp text-[10px] text-am-text3" :title="member.native">{{ member.native }}
                 </div>
               </div>
               <span
@@ -67,7 +67,7 @@ function openUrl(url: string | null) {
               fit="cover" class="h-7 w-7 flex-none cursor-pointer rounded-full object-cover" />
             <div class="min-w-0 cursor-pointer">
               <div class="font-smono text-[8.5px] uppercase text-am-text3">Voice Actor</div>
-              <div class="truncate text-[11px] font-bold text-am-cyan">{{ member.va }}</div>
+              <div class="truncate text-[11px] font-bold text-am-cyan" :title="member.va">{{ member.va }}</div>
             </div>
 
             <!-- VA hover popover (positioned above the VA row) -->

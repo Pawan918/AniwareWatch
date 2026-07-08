@@ -36,8 +36,8 @@ withDefaults(defineProps<{
     />
 
     <div class="min-w-0 flex-1">
-      <div class="truncate text-[13.5px] font-bold leading-[1.3]">{{ entry.anime.title }}</div>
-      <div class="truncate font-jp text-[10.5px] text-am-text3">{{ entry.anime.native }}</div>
+      <div class="truncate text-[13.5px] font-bold leading-[1.3]" :title="entry.anime.title">{{ entry.anime.title }}</div>
+      <div class="truncate font-jp text-[10.5px] text-am-text3" :title="entry.anime.native">{{ entry.anime.native }}</div>
       <div class="mt-1.5 flex flex-wrap items-center gap-2 font-smono text-[10.5px] text-am-text3">
         <span class="font-bold text-am-cyan">EP {{ padEpisode(entry.episode) }}</span>
         <span

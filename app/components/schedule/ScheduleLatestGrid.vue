@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useAnimeLatestEpisodesStore } from '~/stores/anime/latestEpisodes'
 
 // Two-row horizontal poster carousel of recently-aired episodes, newest first
-// (home main column). Arrow buttons — always shown — page the rows left/right.
+// (home main column). Arrow buttons page the rows left/right and dim/disable at
+// the edges (Carousel tracks scroll position).
 // Ago-labels derive from airingAt against the reactive clock, never from AniList's
 // timeUntilAiring, which goes stale under the server response cache. Entry order is
 // deterministic (absolute airingAt), so the grid server-renders; the ago-labels

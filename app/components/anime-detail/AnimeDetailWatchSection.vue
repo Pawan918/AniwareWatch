@@ -34,7 +34,7 @@ defineProps<{ streaming: WatchPlatform[] }>()
         </div>
         <div v-else class="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-avatar-grad text-[16px] font-bold text-am-ink">{{ p.mono }}</div>
         <div class="min-w-0">
-          <div class="truncate text-[12.5px] font-bold">{{ p.name }}</div>
+          <div class="truncate text-[12.5px] font-bold" :title="p.name">{{ p.name }}</div>
           <div class="mt-0.5 flex items-center gap-1 font-smono text-[10px] text-am-text3"><Icon v-if="p.url" name="lucide:external-link" />Official stream</div>
         </div>
       </BaseCard>

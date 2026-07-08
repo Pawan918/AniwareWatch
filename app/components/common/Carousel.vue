@@ -5,9 +5,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 // into the default slot; `trackClass` sets the track's layout (snap flex row by
 // default; ScheduleLatestGrid passes its two-row grid). SSR-safe: scroll geometry
 // is only read after mount, so the server render is deterministic.
+// Arrows always disable at the edges (and both disable when nothing overflows);
+// the variant only decides how a disabled arrow looks:
 // - variant 'default': arrows fade out at the edges (styling echoes Pagination.vue).
-// - variant 'cyan': always-enabled paging arrows (ScheduleLatestGrid recipe) —
-//   pair with :edge-fade="false".
+// - variant 'cyan': arrows stay visible but dim at the edges (ScheduleLatestGrid
+//   recipe) — pair with :edge-fade="false".
 const props = withDefaults(defineProps<{
   trackClass?: string
   variant?: 'default' | 'cyan'
@@ -40,11 +42,11 @@ function scrollByDir(dir: 1 | -1) {
   if (el) el.scrollBy({ left: dir * el.clientWidth * props.scrollRatio, behavior: 'smooth' })
 }
 
-// Edge tracking only matters when arrows fade at the edges.
+// Track scroll edges so the prev/next arrows disable when there's nowhere to go.
 let ro: ResizeObserver | null = null
 onMounted(() => {
   const el = track.value
-  if (!el || !props.edgeFade) return
+  if (!el) return
   update()
   el.addEventListener('scroll', update, { passive: true })
   if (typeof ResizeObserver !== 'undefined') {
@@ -65,7 +67,7 @@ const ARROWS = {
     icon: ''
   },
   cyan: {
-    base: 'absolute top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-am-line2 bg-[oklch(0.2_0.03_290/0.7)] text-am-cyan shadow-card backdrop-blur-sm transition hover:bg-[oklch(0.2_0.03_290/0.85)] hover:shadow-glow-cyan',
+    base: 'absolute top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-am-line2 bg-[oklch(0.2_0.03_290/0.7)] text-am-cyan shadow-card backdrop-blur-sm transition hover:bg-[oklch(0.2_0.03_290/0.85)] hover:shadow-glow-cyan disabled:pointer-events-none disabled:opacity-35 disabled:text-am-text3 disabled:shadow-none',
     prev: 'left-1.5',
     next: 'right-1.5',
     icon: 'text-[18px]'
@@ -78,7 +80,7 @@ const ARROWS = {
     <button
       type="button"
       :class="[ARROWS[variant].base, ARROWS[variant].prev]"
-      :disabled="edgeFade && atStart"
+      :disabled="atStart"
       :aria-label="prevLabel"
       @click="scrollByDir(-1)"
     ><Icon name="lucide:chevron-left" :class="ARROWS[variant].icon" /></button>
@@ -94,7 +96,7 @@ const ARROWS = {
     <button
       type="button"
       :class="[ARROWS[variant].base, ARROWS[variant].next]"
-      :disabled="edgeFade && atEnd"
+      :disabled="atEnd"
       :aria-label="nextLabel"
       @click="scrollByDir(1)"
     ><Icon name="lucide:chevron-right" :class="ARROWS[variant].icon" /></button>

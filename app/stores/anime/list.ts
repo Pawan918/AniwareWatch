@@ -1,13 +1,13 @@
 import { defineStore } from 'pinia'
 import type { AnimeCard, AnimeListQuery, AnimeListResponse, NormalizedListQuery } from '#shared/anime'
-import { normalizeListQuery } from '#shared/anime'
+import { genresKey, normalizeListQuery } from '#shared/anime'
 import { fetchAnimeList } from '~/services/anime/api'
 import { runAsyncState } from '~/utils/asyncState'
 
 type FetchListParams = AnimeListQuery & { force?: boolean }
 
 function listKey(query: NormalizedListQuery) {
-  return `${query.genre}:${query.dir}:${query.page}`
+  return `${genresKey(query.genres)}:${query.dir}:${query.page}`
 }
 
 export const useAnimeListStore = defineStore('animeList', {
@@ -39,8 +39,9 @@ export const useAnimeListStore = defineStore('animeList', {
         return data
       })
     },
-    async setGenre(genre: string) {
-      return await this.fetchList({ genre, page: 1 })
+    // Replaces the whole selection at once (the popup applies on OK, not per chip).
+    async setGenres(genres: string[]) {
+      return await this.fetchList({ genres, page: 1 })
     },
     async setPage(page: number) {
       return await this.fetchList({ page })

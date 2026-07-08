@@ -68,7 +68,7 @@ const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center 
         <div
           class="absolute inset-0 bg-fade-hero"
           :style="current.color
-            ? { background: `linear-gradient(185deg, transparent 16%, color-mix(in oklab, ${current.color} 50%, oklch(0.14 0.03 288)) 52%, oklch(0.15 0.03 288/.95) 90%)` }
+            ? { background: `linear-gradient(185deg, transparent 30%, color-mix(in oklab, ${current.color} 22%, oklch(0.14 0.03 288)) 68%, oklch(0.15 0.03 288/.95) 94%)` }
             : undefined"
         />
 
@@ -92,10 +92,10 @@ const arrow = 'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center 
               </BaseBadge>
             </div>
 
-            <h2 class="m-0 truncate text-[34px] font-bold leading-[1.02] tracking-[-1px] [text-shadow:0_2px_30px_oklch(0.15_0.03_288/0.8)] max-[640px]:text-[22px]">
+            <h2 class="m-0 truncate text-[34px] font-bold leading-[1.02] tracking-[-1px] [text-shadow:0_2px_30px_oklch(0.15_0.03_288/0.8)] max-[640px]:text-[22px]" :title="current.title">
               {{ current.title }}
             </h2>
-            <div v-if="current.native" class="mt-1 truncate font-jp text-[12.5px] text-[oklch(0.85_0.03_290)]">{{ current.native }}</div>
+            <div v-if="current.native" class="mt-1 truncate font-jp text-[12.5px] text-[oklch(0.85_0.03_290)]" :title="current.native">{{ current.native }}</div>
 
             <div class="mt-2 flex flex-wrap items-center gap-[14px] font-smono text-[11.5px]">
               <span v-if="current.metarank" class="inline-flex items-center gap-1 text-am-magenta2"><Icon name="lucide:pen-tool" /> {{ current.criticsStr }}</span>

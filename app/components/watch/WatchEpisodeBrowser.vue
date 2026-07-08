@@ -115,7 +115,7 @@ watch([() => props.selectedNumber, selectedRangeStart], () => nextTick(scrollAct
               class="w-8 flex-none font-smono text-[11px]"
               :class="episode.number === selectedNumber ? 'text-am-cyan' : 'text-am-text3'"
             >{{ String(episode.number).padStart(2, '0') }}</span>
-            <span class="min-w-0 flex-1 truncate text-[12px] font-semibold">{{ episode.title }}</span>
+            <span class="min-w-0 flex-1 truncate text-[12px] font-semibold" :title="episode.title">{{ episode.title }}</span>
             <Icon
               name="lucide:play"
               class="flex-none text-[12px]"

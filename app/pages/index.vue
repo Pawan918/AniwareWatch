@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { formatResultCount, GENRE_CHIPS } from '#shared/anime'
+import { formatResultCount, KNOWN_GENRES } from '#shared/anime'
 import { useAnimeLatestEpisodesStore } from '~/stores/anime/latestEpisodes'
 import { useAnimeListStore } from '~/stores/anime/list'
 import { useAnimeScheduleStore } from '~/stores/anime/schedule'
 import { useAnimeTrendingStore } from '~/stores/anime/trending'
 
-const genres = [...GENRE_CHIPS]
+const genres = [...KNOWN_GENRES]
 // Shared by the skeleton and the loaded grid so the two can never drift apart.
 const CARD_GRID = 'grid grid-cols-4 gap-[18px] max-[960px]:grid-cols-3 max-[720px]:grid-cols-2 max-[540px]:grid-cols-1'
 const animeList = useAnimeListStore()
@@ -34,14 +34,15 @@ if (import.meta.client) {
 }
 
 const { query, data, cards, loading, error } = storeToRefs(animeList)
-const selected = computed(() => query.value.genre)
+const selectedGenres = computed(() => query.value.genres)
+const selectedLabel = computed(() => selectedGenres.value.length ? selectedGenres.value.join(' · ') : 'All')
 const sortDir = computed(() => query.value.dir)
 const page = computed(() => query.value.page)
 const resultsLabel = computed(() => formatResultCount(data.value?.total ?? cards.value.length))
 
-async function selectGenre(g: string) {
+async function applyGenres(gs: string[]) {
   try {
-    await animeList.setGenre(g)
+    await animeList.setGenres(gs)
   } catch {
     // Error state is rendered by the template.
   }
@@ -96,15 +97,15 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
     <section class="mt-[34px]">
       <AnimeListGenreChips
         :genres="genres"
-        :selected="selected"
+        :selected="selectedGenres"
         :sort-dir="sortDir"
-        @select="selectGenre"
+        @apply="applyGenres"
         @toggle-sort="toggleSort"
       />
 
       <div class="mb-[18px] mt-[22px] flex items-baseline justify-between font-grotesk">
         <div class="text-[18px] font-bold">
-          Top Rated · <span class="text-am-cyan">{{ selected }}</span>
+          Top Rated · <span class="text-am-cyan">{{ selectedLabel }}</span>
         </div>
         <span class="font-smono text-[12px] text-am-text3">
           <template v-if="loading"><Icon name="lucide:loader-circle" class="mr-1 animate-spin" />loading…</template>
@@ -131,7 +132,7 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
 
         <template #empty>
           <BaseEmptyState icon="lucide:search-x" tone="muted" size="md" class="py-[60px]">
-            No titles in <strong>{{ selected }}</strong> yet — try another genre.
+            No anime available for <strong>{{ selectedLabel }}</strong> — try different genres.
           </BaseEmptyState>
         </template>
 

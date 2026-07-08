@@ -16,7 +16,7 @@ defineProps<{
         <AnimeCover :src="r.cover" :alt="r.title" :color="r.color" class="aspect-[3/4] overflow-hidden rounded-[10px] bg-stripe-more">
           <CoverBadge v-if="r.metarank != null" size="xs" class="absolute right-1.5 top-1.5" :style="{ background: relatedBadge(r.metarank) }">{{ r.metarank }}</CoverBadge>
         </AnimeCover>
-        <div class="mt-1.5 line-clamp-2 text-[11.5px] font-bold leading-[1.2]">{{ r.title }}</div>
+        <div class="mt-1.5 line-clamp-2 text-[11.5px] font-bold leading-[1.2]" :title="r.title">{{ r.title }}</div>
       </NuxtLink>
     </Carousel>
   </AnimeDetailSection>

@@ -27,7 +27,7 @@ const heroImage = computed(() => heroImageSource(props.detail.banner, props.deta
     <div
       class="absolute inset-0 bg-fade-hero"
       :style="detail.color
-        ? { background: `linear-gradient(185deg, transparent 16%, color-mix(in oklab, ${detail.color} 50%, oklch(0.14 0.03 288)) 52%, oklch(0.15 0.03 288/.95) 90%)` }
+        ? { background: `linear-gradient(185deg, transparent 30%, color-mix(in oklab, ${detail.color} 22%, oklch(0.14 0.03 288)) 68%, oklch(0.15 0.03 288/.95) 94%)` }
         : undefined"
     />
     <div class="absolute bottom-[22px] left-[26px] right-[26px]">
