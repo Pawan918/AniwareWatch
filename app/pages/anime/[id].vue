@@ -24,7 +24,7 @@ try {
   if ((error?.statusCode || error?.status) === 404) throw animeNotFound(404)
 }
 
-const { detail, error } = storeToRefs(animeDetail)
+const { detail, error, loading } = storeToRefs(animeDetail)
 const presentation = useAnimeDetailPresentation(detail)
 
 // Build the visible sections (order, visibility and props) from the declarative registry.
@@ -79,6 +79,17 @@ useHead(() => ({ title: detail.value ? `${detail.value.title} — Animeter` : 'A
          declare their own `id` prop, which would otherwise swallow the anchor. -->
     <div v-for="section in bodySections" :key="section.key" :id="section.key" class="scroll-mt-[125px]">
       <component :is="section.is" v-bind="section.props" />
+    </div>
+  </div>
+
+  <!-- In-flight fetch: fetchDetail switches currentId immediately, so `detail` is
+       null while a Season/Related navigation (same route record, watch-driven —
+       no Suspense) loads the next title. Without this branch the error state
+       below would flash for the whole fetch. -->
+  <div v-else-if="loading" class="page-shell overflow-hidden">
+    <BaseSkeleton tone="tile" rounded="none" class="h-[420px] w-full" />
+    <div class="space-y-4 p-[22px]">
+      <BaseSkeleton v-for="n in 4" :key="n" tone="row" rounded="xl" class="h-[52px]" />
     </div>
   </div>
 
