@@ -23,29 +23,39 @@ export function mapEpisode(e: JikanEpisode): EpisodeItem {
   }
 }
 
-// Bounds the payload when we synthesize a long-running title (rare: only when
-// Jikan is empty or failing for a multi-episode show).
-const SYNTHETIC_EPISODE_CAP = 100
+// Synthetic lists page like Jikan (100 per page) so a long-running title still gets
+// the newest-first range picker when Jikan is empty or failing.
+export const SYNTHETIC_PAGE_SIZE = 100
 
 // AniList media → placeholder EpisodeItems for titles Jikan has no episode list for
 // (movies and single-episode OVAs return data: [] from /anime/{id}/episodes). Counts
 // only aired episodes so upcoming titles synthesize nothing; scores stay null
 // (rendered as "—") because AniList has no per-episode ratings.
-export function mapSyntheticEpisodes(m: AniMedia): EpisodeItem[] {
-  const count = Math.min(airedEpisodes(m) ?? m.episodes ?? 0, SYNTHETIC_EPISODE_CAP)
+export function syntheticEpisodeCount(m: AniMedia): number {
+  return Math.max(0, airedEpisodes(m) ?? m.episodes ?? 0)
+}
+
+// One SYNTHETIC_PAGE_SIZE page (1-based) of placeholder episodes.
+export function mapSyntheticEpisodes(m: AniMedia, page = 1): EpisodeItem[] {
+  const count = syntheticEpisodeCount(m)
   if (count < 1) return []
   const single = count === 1
   const airedStr = single ? dateLabel(m) : ''
-  return Array.from({ length: count }, (_, i) => ({
-    number: i + 1,
-    title: single && m.format === 'MOVIE' ? 'Full movie' : `Episode ${i + 1}`,
-    score: null,
-    filler: false,
-    recap: false,
-    topRated: false,
-    airedStr,
-    url: null
-  }))
+  const start = (page - 1) * SYNTHETIC_PAGE_SIZE
+  const length = Math.max(0, Math.min(SYNTHETIC_PAGE_SIZE, count - start))
+  return Array.from({ length }, (_, i) => {
+    const number = start + i + 1
+    return {
+      number,
+      title: single && m.format === 'MOVIE' ? 'Full movie' : `Episode ${number}`,
+      score: null,
+      filler: false,
+      recap: false,
+      topRated: false,
+      airedStr,
+      url: null
+    }
+  })
 }
 
 function durationLabel(seconds: number | null): string {

@@ -1,18 +1,10 @@
 // AniList media → the list-card and compare-row DTOs.
 
-import type { AnimeCard, CompareRow, Verdict } from '#shared/anime'
-import { VERDICT_COLORS, VERDICT_LABELS } from '#shared/anime'
+import type { AnimeCard, CompareRow } from '#shared/anime'
 import type { AniMedia } from '../types'
 import {
-  core, dateLabel, episodeProgress, metaStr, statusLabel, statusTone, stripHtml, truncate
+  airedEpisodes, core, dateLabel, episodeProgress, metaStr, statusLabel, statusTone, stripHtml, truncate
 } from './common'
-
-function verdictOf(avg: number, mean: number): Verdict {
-  const diff = mean - avg
-  if (diff >= 1) return 'Fans'
-  if (diff <= -1) return 'Critics'
-  return 'Aligned'
-}
 
 export function mapCard(m: AniMedia): AnimeCard {
   const c = core(m)
@@ -35,31 +27,31 @@ export function mapCard(m: AniMedia): AnimeCard {
     meta: metaStr(m.seasonYear ?? null, m.episodes ?? null, c.studio),
     platsStr: streaming.slice(0, 3).join(' | '),
     episodeCount: episodeProgress(m),
+    episodesTotal: m.episodes ?? null,
+    episodesAired: airedEpisodes(m),
     episodeStatus: statusLabel(m.status ?? null),
     statusTone: statusTone(m.status ?? null),
     premiereStr: m.status === 'NOT_YET_RELEASED' ? (dateLabel(m) || 'TBA') : undefined
   }
 }
 
+// Numeric critics/audience/delta drive the client's divergence dot plot, sort tabs
+// and verdict math — no rank baked in (the client re-ranks per sort tab).
 export function mapCompare(list: AniMedia[]): CompareRow[] {
-  const maxFav = Math.max(1, ...list.map(m => m.favourites ?? 0))
-  return list.map((m, i) => {
+  return list.map((m) => {
     const c = core(m)
-    const verdict = verdictOf(c.avg, c.mean)
     return {
       id: m.id,
-      rank: i + 1,
       title: c.title,
       genre: c.genre,
       accent: c.accent,
+      critics: c.avg,
+      audience: Number((c.mean / 10).toFixed(1)),
+      delta: Math.round(c.mean - c.avg),
       criticsStr: c.criticsStr,
       audienceStr: c.audienceStr,
-      auW: c.auW,
       favouritesStr: c.favouritesStr,
-      favW: Math.round((c.fav / maxFav) * 100) + '%',
-      metarank: c.avg,
-      vlabel: VERDICT_LABELS[verdict],
-      vcol: VERDICT_COLORS[verdict]
+      metarank: c.avg
     }
   })
 }

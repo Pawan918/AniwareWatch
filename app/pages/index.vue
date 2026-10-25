@@ -93,8 +93,9 @@ useHead({ title: 'Animeter — anime ratings, by genre' })
       </aside>
     </div>
 
-    <!-- Top Rated: its own full-width browse section. -->
-    <section class="mt-[34px]">
+    <!-- Top Rated: its own full-width browse section. `id` is the header's
+         Genres nav anchor; scroll-mt clears the sticky header. -->
+    <section id="genres" class="mt-[34px] scroll-mt-[90px]">
       <AnimeListGenreChips
         :genres="genres"
         :selected="selectedGenres"

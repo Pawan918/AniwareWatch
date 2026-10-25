@@ -40,6 +40,8 @@ export interface AnimeCard {
   meta: string // "2009 · 64 EP · Bones"
   platsStr: string
   episodeCount: string
+  episodesTotal: number | null // planned episode count (AniList `episodes`)
+  episodesAired: number | null // aired so far (nextAiringEpisode − 1); null when unknown
   episodeStatus: string | null
   statusTone: 'airing' | 'finished' | 'upcoming' | 'paused' | 'unknown'
   premiereStr?: string // premiere date label ("Apr 2026" / "TBA"), only for NOT_YET_RELEASED
@@ -72,20 +74,21 @@ export interface AnimeSearchResponse {
   results: AnimeCard[]
 }
 
+// Divergence-view row: numeric scores drive the client-side dot plot, sorting and
+// verdict math (delta = meanScore − averageScore); rank is NOT baked in — the
+// client re-ranks per sort tab.
 export interface CompareRow {
   id: number
-  rank: number
   title: string
   genre: string
   accent: string
+  critics: number // averageScore, 0-100
+  audience: number // meanScore/10, 1 decimal (display scale)
+  delta: number // Math.round(meanScore − averageScore); sign: + fans, − critics
   criticsStr: string
   audienceStr: string
-  auW: string
   favouritesStr: string
-  favW: string
   metarank: number
-  vlabel: string
-  vcol: string
 }
 
 export interface AnimeCompareResponse {
@@ -148,6 +151,7 @@ export type EpisodesSource = 'jikan' | 'synthetic' | 'unavailable'
 export interface AnimeEpisodesResponse {
   episodes: EpisodeItem[]
   page: number
+  lastPage: number // Jikan's last_visible_page; 1 for synthetic/unavailable
   hasNextPage: boolean
   source: EpisodesSource
 }
@@ -259,6 +263,8 @@ export interface AnimeDetail {
   idMal: number | null // MyAnimeList id; gates the (Jikan-sourced) episodes section
   title: string
   native: string
+  genre: string // primary genre (mirrors AnimeCard; library snapshots need it)
+  accent: string // genre accent colour (mirrors AnimeCard)
   genreTags: string[]
   meta: string
   metarank: number
@@ -284,6 +290,8 @@ export interface AnimeDetail {
   statusLabel: string
   statusTone: AnimeCard['statusTone']
   episodeCount: string
+  episodesTotal: number | null // planned episode count (AniList `episodes`)
+  episodesAired: number | null // aired so far; null when unknown
   siteUrl: string | null
   malUrl: string | null
   staff: StaffCredit[]

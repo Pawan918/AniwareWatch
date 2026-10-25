@@ -23,6 +23,8 @@
     "vue-router": "^5.1.0"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.114"
+    "@iconify-json/lucide": "^1.2.114",
+    "typescript": "~5.9.0",
+    "vue-tsc": "^3.3.7"
   }
 }

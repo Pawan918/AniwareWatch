@@ -14,6 +14,8 @@ const props = defineProps<{
 
 const EPISODES_PER_RANGE = 100
 
+// Ranges are chunked over the ascending list (1–100, 101–200, …) so boundaries stay
+// stable, but listed newest-first — the dropdown and each range read descending.
 const selectedRangeStart = ref(0)
 
 const rangeOptions = computed(() =>
@@ -28,19 +30,21 @@ const rangeOptions = computed(() =>
         label: `Episodes ${start + 1}–${end}`
       }
     }
-  )
+  ).reverse()
 )
 
+// Copy before reversing — the page's prev/next logic relies on `episodes` order.
 const visibleEpisodes = computed(() =>
-  props.episodes.slice(
-    selectedRangeStart.value,
-    selectedRangeStart.value + EPISODES_PER_RANGE
-  )
+  props.episodes
+    .slice(selectedRangeStart.value, selectedRangeStart.value + EPISODES_PER_RANGE)
+    .reverse()
 )
 
 watch([() => props.episodeNumber, () => props.episodes.length], ([episode]) => {
+  const index = props.episodes.findIndex(e => e.number === Number(episode))
+  const position = index >= 0 ? index : Number(episode) - 1
   selectedRangeStart.value =
-    Math.floor((Number(episode) - 1) / EPISODES_PER_RANGE) * EPISODES_PER_RANGE
+    Math.max(0, Math.floor(position / EPISODES_PER_RANGE) * EPISODES_PER_RANGE) || 0
 }, { immediate: true })
 
 // Keep the active episode in view: the desktop rail scrolls it into its internal
@@ -80,7 +84,14 @@ watch([() => props.selectedNumber, selectedRangeStart], () => nextTick(scrollAct
           v-model.number="selectedRangeStart"
           class="min-w-[160px] appearance-none rounded-lg border border-am-line2 bg-am-tile py-2.5 pl-3 pr-9 font-smono text-[11px] text-am-text outline-none transition-colors focus:border-am-cyan"
         >
-          <option v-for="range in rangeOptions" :key="range.start" :value="range.start">
+          <!-- :selected mirrors v-model into the SSR markup so the newest-first first
+               option doesn't flash before hydration. -->
+          <option
+            v-for="range in rangeOptions"
+            :key="range.start"
+            :value="range.start"
+            :selected="range.start === selectedRangeStart"
+          >
             {{ range.label }}
           </option>
         </select>

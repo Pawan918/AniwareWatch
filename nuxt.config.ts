@@ -16,14 +16,19 @@ export default defineNuxtConfig({
   // neutralize them — s-maxage/SWR make responses CDN-ready without touching
   // browser semantics. No Nitro route `cache` on /api/** either: it would
   // double-cache what defineCachedFunction already memoizes.
-  routeRules: {
-    '/': { swr: 600 },
-    '/schedule': { swr: 600 },
-    '/compare': { swr: 1800 },
-    '/anime/**': { swr: 3600 },
-    '/api/anime/schedule': { headers: { 'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' } },
-    '/api/anime/latest-episodes': { headers: { 'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' } },
-    '/api/anime/**': { headers: { 'cache-control': 'public, max-age=0, s-maxage=1800, stale-while-revalidate=3600' } }
+  // Production-only ($production): in dev, SWR served up-to-10-min-stale HTML
+  // after every edit, so the fresh client bundle hydrated old server DOM —
+  // hydration mismatches that mangled the page until .nuxt/cache was wiped.
+  $production: {
+    routeRules: {
+      '/': { swr: 600 },
+      '/schedule': { swr: 600 },
+      '/compare': { swr: 1800 },
+      '/anime/**': { swr: 3600 },
+      '/api/anime/schedule': { headers: { 'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' } },
+      '/api/anime/latest-episodes': { headers: { 'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' } },
+      '/api/anime/**': { headers: { 'cache-control': 'public, max-age=0, s-maxage=1800, stale-while-revalidate=3600' } }
+    }
   },
   modules: [
     '@nuxtjs/tailwindcss',

@@ -79,6 +79,12 @@ function statusDotClass(tone: AnimeCard['statusTone']) {
         <div class="absolute inset-0 bg-fade-pop" />
         <CoverBadge v-if="!unrated" tone="green" class="absolute right-[9px] top-[9px]">{{ card.metarank }}</CoverBadge>
         <CoverBadge v-else-if="card.premiereStr" tone="amber" class="absolute right-[9px] top-[9px]">{{ card.premiereStr }}</CoverBadge>
+        <!-- Bookmark: needs pointer-events-auto (panel is pointer-events-none) and
+             stops the click from reaching the card-wide NuxtLink. Client-only:
+             bookmark state lives in localStorage. -->
+        <ClientOnly>
+          <LibraryBookmarkButton :card="card" class="absolute left-[9px] top-[9px]" />
+        </ClientOnly>
         <span
           class="absolute bottom-[9px] left-3 rounded-full border bg-[oklch(0.16_0.025_285/0.65)] px-2.5 py-[3px] text-[10px] font-bold tracking-[0.4px]"
           :style="{ color: card.accent, borderColor: card.accent }"

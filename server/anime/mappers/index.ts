@@ -6,5 +6,5 @@
 //   schedule.ts airing-schedule entries (weekly schedule + latest episodes)
 export { mapCard, mapCompare } from './card'
 export { mapDetail } from './detail'
-export { mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion } from './episode'
+export { mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion, SYNTHETIC_PAGE_SIZE, syntheticEpisodeCount } from './episode'
 export { mapAiringSchedule } from './schedule'

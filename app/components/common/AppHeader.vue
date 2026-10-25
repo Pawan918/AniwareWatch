@@ -1,18 +1,21 @@
 <script setup lang="ts">
 const route = useRoute()
 
+// Genres deep-links to the genre-chips section on the home page (id="genres"
+// anchor on index.vue); Lists has its own /lists route.
 const items = [
   { label: 'Browse', to: '/', key: 'browse', icon: 'lucide:layout-grid' },
-  { label: 'Genres', to: '/', key: 'genres', icon: 'lucide:tags' },
+  { label: 'Genres', to: '/#genres', key: 'genres', icon: 'lucide:tags' },
   { label: 'Schedule', to: '/schedule', key: 'schedule', icon: 'lucide:calendar-clock' },
   { label: 'Rankings', to: '/compare', key: 'rankings', icon: 'lucide:list-ordered' },
-  { label: 'Lists', to: '/compare', key: 'lists', icon: 'lucide:bookmark' }
+  { label: 'Lists', to: '/lists', key: 'lists', icon: 'lucide:bookmark' }
 ]
 
 const activeKey = computed(() => {
   if (route.path.startsWith('/schedule')) return 'schedule'
   if (route.path.startsWith('/compare')) return 'rankings'
-  if (route.path === '/') return 'genres'
+  if (route.path.startsWith('/lists')) return 'lists'
+  if (route.path === '/') return route.hash === '#genres' ? 'genres' : 'browse'
   return ''
 })
 

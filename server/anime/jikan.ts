@@ -64,13 +64,20 @@ function jikanFetch<T>(path: string, query?: Record<string, unknown>): Promise<T
   })
 }
 
+export interface JikanEpisodesPage {
+  episodes: JikanEpisode[]
+  hasNextPage: boolean
+  lastPage: number
+}
+
 // One Jikan page (100 episodes). Caller decides caching/fallback.
-export async function fetchJikanEpisodes(
-  idMal: number,
-  page: number
-): Promise<{ episodes: JikanEpisode[]; hasNextPage: boolean }> {
+export async function fetchJikanEpisodes(idMal: number, page: number): Promise<JikanEpisodesPage> {
   const res = await jikanFetch<JikanEpisodesPayload>(`/anime/${idMal}/episodes`, { page })
-  return { episodes: res?.data ?? [], hasNextPage: !!res?.pagination?.has_next_page }
+  return {
+    episodes: res?.data ?? [],
+    hasNextPage: !!res?.pagination?.has_next_page,
+    lastPage: Math.max(1, res?.pagination?.last_visible_page ?? 1)
+  }
 }
 
 export async function fetchJikanEpisodeDetail(

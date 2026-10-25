@@ -8,7 +8,7 @@ import type {
 import { bandValue, SCORE_COLORS } from '#shared/anime'
 import type { AniMedia } from '../types'
 import {
-  core, dateLabel, dateSortKey, episodeProgress, formatCount, malUrlFor, mediaMeta,
+  airedEpisodes, core, dateLabel, dateSortKey, episodeProgress, formatCount, malUrlFor, mediaMeta,
   metaStr, relationLabel, seasonMeta, statusLabel, statusTone, stripHtml, titleOf, truncate
 } from './common'
 
@@ -235,6 +235,8 @@ export function mapDetail(m: AniMedia): AnimeDetail {
     idMal: m.idMal ?? null,
     title: c.title,
     native: m.title?.native || '',
+    genre: c.genre,
+    accent: c.accent,
     genreTags: c.genres.slice(0, 3),
     meta: [metaStr(m.seasonYear ?? null, m.episodes ?? null, c.studio) + (m.format ? ` | ${m.format}` : ''), animeStatus]
       .filter(Boolean)
@@ -262,6 +264,8 @@ export function mapDetail(m: AniMedia): AnimeDetail {
     statusLabel: animeStatus || 'Unknown',
     statusTone: statusTone(m.status ?? null),
     episodeCount: episodeProgress(m),
+    episodesTotal: m.episodes ?? null,
+    episodesAired: airedEpisodes(m),
     siteUrl: m.siteUrl ?? null,
     malUrl: malUrlFor('ANIME', m.idMal),
     staff: mapStaff(m),

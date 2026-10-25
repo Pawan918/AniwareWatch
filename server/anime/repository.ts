@@ -16,11 +16,11 @@ import {
   fetchJikanEpisodeDetail,
   fetchJikanEpisodeForum,
   fetchJikanEpisodes,
-  type JikanEpisode,
   type JikanEpisodeDetail,
+  type JikanEpisodesPage,
   type JikanForumTopic
 } from './jikan'
-import { mapAiringSchedule, mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion } from './mappers'
+import { mapAiringSchedule, mapCard, mapCompare, mapDetail, mapEpisode, mapEpisodeDetail, mapSyntheticEpisodes, matchingDiscussion, SYNTHETIC_PAGE_SIZE, syntheticEpisodeCount } from './mappers'
 import type { AniAiringSchedule, AniMedia, AniPageInfo } from './types'
 
 const PER_PAGE = 12
@@ -100,14 +100,15 @@ export const cachedDetail = defineCachedFunction(
 )
 
 // One Jikan page, cached 12h. Throws on empty so a failure/empty response is never
-// persisted (same throw-inside-cache policy as the AniList memos above).
+// persisted (same throw-inside-cache policy as the AniList memos above). The v2 name
+// retires entries cached before `lastPage` was part of the shape.
 const cachedEpisodes = defineCachedFunction(
-  async (idMal: number, page: number): Promise<{ episodes: JikanEpisode[]; hasNextPage: boolean }> => {
+  async (idMal: number, page: number): Promise<JikanEpisodesPage> => {
     const res = await fetchJikanEpisodes(idMal, page)
     if (!res.episodes.length) throw new Error('Jikan returned no episodes')
     return res
   },
-  { maxAge: 60 * 60 * 12, name: 'anime-episodes', getKey: (idMal: number, page: number) => `${idMal}:${page}` }
+  { maxAge: 60 * 60 * 12, name: 'anime-episodes-v2', getKey: (idMal: number, page: number) => `${idMal}:${page}` }
 )
 
 const cachedEpisodeDetail = defineCachedFunction(
@@ -241,7 +242,11 @@ export async function getTrending(): Promise<AnimeTrendingResponse> {
 
 export async function getCompare(): Promise<AnimeCompareResponse> {
   return fromUpstream('compare', async () => {
-    const { media } = await cachedTopMedia([], 8, 1, ['SCORE_DESC'])
+    // POPULARITY_DESC, not SCORE_DESC: at the top of the score ranking AniList's
+    // averageScore and meanScore are near-identical (delta ≈ 0 for all rows),
+    // which flattens the divergence view. Popular titles carry the real
+    // critic/fan gaps the dot plot exists to show.
+    const { media } = await cachedTopMedia([], 10, 1, ['POPULARITY_DESC'])
     return { rows: mapCompare(media) }
   })
 }
@@ -270,8 +275,11 @@ export async function getAnimeDetail(id: number): Promise<AnimeDetailResponse> {
 // detail page still links into /watch; only if nothing can be synthesized do we
 // degrade to 'unavailable'. Synthesis happens in the catch, outside cachedEpisodes,
 // so synthetic rows are never persisted under the Jikan cache name.
-export async function getAnimeEpisodes(id: number, page = 1): Promise<AnimeEpisodesResponse> {
-  const unavailable = (): AnimeEpisodesResponse => ({ episodes: [], page, hasNextPage: false, source: 'unavailable' })
+// page 'last' serves the newest block (the detail page lists newest-first): page 1
+// is read to learn lastPage, then that page is fetched — both cached.
+export async function getAnimeEpisodes(id: number, page: number | 'last' = 1): Promise<AnimeEpisodesResponse> {
+  const unavailable = (): AnimeEpisodesResponse =>
+    ({ episodes: [], page: 1, lastPage: 1, hasNextPage: false, source: 'unavailable' })
 
   let media: AniMedia | null = null
   try {
@@ -283,18 +291,32 @@ export async function getAnimeEpisodes(id: number, page = 1): Promise<AnimeEpiso
   if (media == null || idMal == null) return unavailable()
   const m = media
 
-  // Synthetic lists are single-page (hasNextPage: false), so the client never asks
-  // for page > 1; if something else does, degrade rather than repeat the list.
+  // Synthetic lists page the same way Jikan does (100 per page), so the client's
+  // range picker works on either source; a page past the end degrades to unavailable.
   const synthetic = (): AnimeEpisodesResponse => {
-    const episodes = page === 1 ? mapSyntheticEpisodes(m) : []
+    const lastPage = Math.max(1, Math.ceil(syntheticEpisodeCount(m) / SYNTHETIC_PAGE_SIZE))
+    const resPage = page === 'last' ? lastPage : page
+    const episodes = mapSyntheticEpisodes(m, resPage)
     return episodes.length
-      ? { episodes, page, hasNextPage: false, source: 'synthetic' }
+      ? { episodes, page: resPage, lastPage, hasNextPage: resPage < lastPage, source: 'synthetic' }
       : unavailable()
   }
 
+  const respond = (res: JikanEpisodesPage, resPage: number): AnimeEpisodesResponse =>
+    ({ episodes: res.episodes.map(mapEpisode), page: resPage, lastPage: res.lastPage, hasNextPage: res.hasNextPage, source: 'jikan' })
+
   try {
-    const { episodes, hasNextPage } = await cachedEpisodes(idMal, page)
-    return { episodes: episodes.map(mapEpisode), page, hasNextPage, source: 'jikan' }
+    if (page !== 'last') return respond(await cachedEpisodes(idMal, page), page)
+
+    const first = await cachedEpisodes(idMal, 1)
+    if (first.lastPage <= 1) return respond(first, 1)
+    try {
+      return respond(await cachedEpisodes(idMal, first.lastPage), first.lastPage)
+    } catch (err) {
+      // Last page failed — page 1 still beats synthetic rows.
+      logUpstreamError(`episodes id=${id} mal=${idMal} page=${first.lastPage}`, err)
+      return respond(first, 1)
+    }
   } catch (err) {
     logUpstreamError(`episodes id=${id} mal=${idMal} page=${page}`, err)
     return synthetic()

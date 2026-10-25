@@ -18,6 +18,10 @@ defineProps<{
           <div class="flex items-center gap-1.5 text-[13px] text-[oklch(0.7_0.03_290)]"><Icon name="lucide:gauge" />MetaRank</div>
           <div class="text-[16px] font-bold text-am-text">{{ detail.mrLabel }}</div>
           <div class="mt-[3px] font-smono text-[11px] text-am-text3">{{ detail.favouritesStr }} favorites</div>
+          <!-- Library entry point — client-only (reads localStorage state). -->
+          <ClientOnly>
+            <LibraryAddButton :anime="detail" class="mt-2" />
+          </ClientOnly>
         </div>
       </div>
       <div class="flex min-w-[280px] flex-1 gap-[13px]">
